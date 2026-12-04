@@ -74,13 +74,19 @@
         overlay.height = video.videoHeight;
       });
 
+      let lastDetectionTime = -Infinity;
       function drawHandFrame() {
         video.requestVideoFrameCallback(drawHandFrame);
-      if (video.readyState < 2) return;
+        if (video.readyState < 2) return;
+
+        const now = performance.now();
+        if (now - lastDetectionTime < 33) return;
+        lastDetectionTime = now;
 
         pen.clearRect(0, 0, overlay.width, overlay.height);
 
-        const result = handLandmarker.detectForVideo(video, performance.now());
+        const result = handLandmarker.detectForVideo(video, now);
+        5;
         const hand = result.landmarks[0];
         if (!hand) return;
 
@@ -104,15 +110,15 @@
         pen.lineCap = "round";
         pen.lineJoin = "round";
 
-      
         pen.strokeStyle = "#d8b4fe";
-pen.beginPath();
-pen.moveTo(hand[0].x * overlay.width, hand[0].y * overlay.height);
-
-
+        pen.beginPath();
+        pen.moveTo(hand[0].x * overlay.width, hand[0].y * overlay.height);
 
         for (const joint of [1, 5, 9, 13, 17, 0]) {
-          pen.lineTo(hand[joint].x * overlay.width, hand[joint].y * overlay.height);
+          pen.lineTo(
+            hand[joint].x * overlay.width,
+            hand[joint].y * overlay.height
+          );
         }
 
         pen.stroke();
@@ -121,10 +127,16 @@ pen.moveTo(hand[0].x * overlay.width, hand[0].y * overlay.height);
           const [base, ...joints] = finger.joints;
 
           pen.beginPath();
-          pen.moveTo(hand[base].x * overlay.width, hand[base].y * overlay.height);
+          pen.moveTo(
+            hand[base].x * overlay.width,
+            hand[base].y * overlay.height
+          );
 
           for (const joint of joints) {
-            pen.lineTo(hand[joint].x * overlay.width, hand[joint].y * overlay.height);
+            pen.lineTo(
+              hand[joint].x * overlay.width,
+              hand[joint].y * overlay.height
+            );
           }
 
           pen.strokeStyle = finger.color;
@@ -147,9 +159,7 @@ pen.moveTo(hand[0].x * overlay.width, hand[0].y * overlay.height);
             pen.fill();
           }
 
-          pen.restore();
-        
-        
+        pen.restore();
         }
         pen.beginPath();
         pen.arc(
