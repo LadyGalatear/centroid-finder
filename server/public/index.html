@@ -91,6 +91,37 @@
           palmPoints.reduce((sum, point) => sum + point.y, 0) /
           palmPoints.length;
 
+        const fingers = [
+          { joints: [1, 2, 3, 4], color: "#fbbf24" }, // Thumb
+          { joints: [5, 6, 7, 8], color: "#22d3ee" }, // Index
+          { joints: [9, 10, 11, 12], color: "#f472b6" }, // Middle
+          { joints: [13, 14, 15, 16], color: "#4ade80" }, // Ring
+          { joints: [17, 18, 19, 20], color: "#a855f7" }, // Pinky
+        ];
+
+        pen.lineWidth = overlay.width * 0.005;
+        pen.lineCap = "round";
+        pen.lineJoin = "round";
+
+        for (const finger of fingers) {
+          const [base, ...joints] = finger.joints;
+
+          pen.beginPath();
+          pen.moveTo(
+            hand[base].x * overlay.width,
+            hand[base].y * overlay.height
+          );
+
+          for (const joint of joints) {
+            pen.lineTo(
+              hand[joint].x * overlay.width,
+              hand[joint].y * overlay.height
+            );
+          }
+
+          pen.strokeStyle = finger.color;
+          pen.stroke();
+        }
         pen.beginPath();
         pen.arc(
           x * overlay.width,
