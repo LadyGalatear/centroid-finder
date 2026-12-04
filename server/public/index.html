@@ -50,8 +50,11 @@
       });
 
       video.addEventListener("timeupdate", () => {
-        console.log("Video time:", video.currentTime);
-      });
+  if (video.readyState < 2) return;
+
+  const result = handLandmarker.detectForVideo(video, performance.now());
+  console.log("Hands detected:", result.landmarks.length);
+});
     </script>
   </body>
 </html>
