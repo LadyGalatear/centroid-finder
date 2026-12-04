@@ -103,24 +103,52 @@
         pen.lineCap = "round";
         pen.lineJoin = "round";
 
+      
+        pen.strokeStyle = "#d8b4fe";
+pen.beginPath();
+pen.moveTo(hand[0].x * overlay.width, hand[0].y * overlay.height);
+
+
+
+        for (const joint of [1, 5, 9, 13, 17, 0]) {
+          pen.lineTo(hand[joint].x * overlay.width, hand[joint].y * overlay.height);
+        }
+
+        pen.stroke();
+
         for (const finger of fingers) {
           const [base, ...joints] = finger.joints;
 
           pen.beginPath();
-          pen.moveTo(
-            hand[base].x * overlay.width,
-            hand[base].y * overlay.height
-          );
+          pen.moveTo(hand[base].x * overlay.width, hand[base].y * overlay.height);
 
           for (const joint of joints) {
-            pen.lineTo(
-              hand[joint].x * overlay.width,
-              hand[joint].y * overlay.height
-            );
+            pen.lineTo(hand[joint].x * overlay.width, hand[joint].y * overlay.height);
           }
 
           pen.strokeStyle = finger.color;
           pen.stroke();
+
+          pen.save();
+          pen.shadowColor = finger.color;
+          pen.shadowBlur = overlay.width * 0.012;
+          pen.fillStyle = "#fff";
+
+          for (const joint of finger.joints) {
+            pen.beginPath();
+            pen.arc(
+              hand[joint].x * overlay.width,
+              hand[joint].y * overlay.height,
+              overlay.width * 0.005,
+              0,
+              Math.PI * 2
+            );
+            pen.fill();
+          }
+
+          pen.restore();
+        
+        
         }
         pen.beginPath();
         pen.arc(
