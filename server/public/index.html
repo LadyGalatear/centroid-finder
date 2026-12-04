@@ -11,8 +11,25 @@
 
     <input id="videoInput" type="file" accept="video/*" />
     <br /><br />
-    <video id="video" controls playsinline width="640"></video>
-
+    <div style="position: relative; width: 640px; max-width: 100%">
+      <video
+        id="video"
+        controls
+        playsinline
+        style="display: block; width: 100%"
+      ></video>
+      <canvas
+        id="handOverlay"
+        style="
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+        "
+      >
+      </canvas>
+    </div>
     <script type="module">
       import {
         FilesetResolver,
@@ -49,12 +66,42 @@
         video.src = videoUrl;
       });
 
-      video.addEventListener("timeupdate", () => {
-  if (video.readyState < 2) return;
+      const overlay = document.querySelector("#handOverlay");
+      const pen = overlay.getContext("2d");
 
-  const result = handLandmarker.detectForVideo(video, performance.now());
-  console.log("Hands detected:", result.landmarks.length);
-});
+      video.addEventListener("loadedmetadata", () => {
+        overlay.width = video.videoWidth;
+        overlay.height = video.videoHeight;
+      });
+
+      video.addEventListener("timeupdate", () => {
+        if (video.readyState < 2) return;
+
+        pen.clearRect(0, 0, overlay.width, overlay.height);
+
+        const result = handLandmarker.detectForVideo(video, performance.now());
+        const hand = result.landmarks[0];
+        if (!hand) return;
+
+        const palmPoints = [hand[0], hand[5], hand[9], hand[13], hand[17]];
+        const x =
+          palmPoints.reduce((sum, point) => sum + point.x, 0) /
+          palmPoints.length;
+        const y =
+          palmPoints.reduce((sum, point) => sum + point.y, 0) /
+          palmPoints.length;
+
+        pen.beginPath();
+        pen.arc(
+          x * overlay.width,
+          y * overlay.height,
+          overlay.width * 0.015,
+          0,
+          Math.PI * 2
+        );
+        pen.fillStyle = "#a855f7";
+        pen.fill();
+      });
     </script>
   </body>
 </html>
