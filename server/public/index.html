@@ -13,7 +13,28 @@
     <br /><br />
     <video id="video" controls playsinline width="640"></video>
 
-    <script>
+    <script type="module">
+      import {
+        FilesetResolver,
+        HandLandmarker,
+      } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs";
+
+      console.log("MediaPipe loaded:", typeof HandLandmarker);
+
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
+      );
+
+      const handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        },
+        runningMode: "VIDEO",
+        numHands: 1,
+      });
+
+      console.log("Hand model ready");
       const input = document.querySelector("#videoInput");
       const video = document.querySelector("#video");
       let videoUrl;
