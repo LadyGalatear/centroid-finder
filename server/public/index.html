@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grimoire Trial</title>
+  </head>
+  <body>
+    <h1>Grimoire Trial</h1>
+    <p>Select a short video with your palm clearly visible</p>
+
+    <input id="videoInput" type="file" accept="video/*" />
+    <br /><br />
+    <video id="video" controls playsinline width="640"></video>
+
+    <script>
+      const input = document.querySelector("#videoInput");
+      const video = document.querySelector("#video");
+      let videoUrl;
+
+      input.addEventListener("change", () => {
+        const file = input.files[0];
+        if (!file) return;
+
+        if (videoUrl) URL.revokeObjectURL(videoUrl);
+
+        videoUrl = URL.createObjectURL(file);
+        video.src = videoUrl;
+      });
+
+      video.addEventListener("timeupdate", () => {
+        console.log("Video time:", video.currentTime);
+      });
+    </script>
+  </body>
+</html>
