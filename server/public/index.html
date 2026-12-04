@@ -74,8 +74,9 @@
         overlay.height = video.videoHeight;
       });
 
-      video.addEventListener("timeupdate", () => {
-        if (video.readyState < 2) return;
+      function drawHandFrame() {
+        video.requestVideoFrameCallback(drawHandFrame);
+      if (video.readyState < 2) return;
 
         pen.clearRect(0, 0, overlay.width, overlay.height);
 
@@ -160,7 +161,8 @@ pen.moveTo(hand[0].x * overlay.width, hand[0].y * overlay.height);
         );
         pen.fillStyle = "#a855f7";
         pen.fill();
-      });
+      }
+      video.requestVideoFrameCallback(drawHandFrame);
     </script>
   </body>
 </html>
