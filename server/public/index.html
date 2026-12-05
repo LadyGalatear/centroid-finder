@@ -69,6 +69,39 @@
       const overlay = document.querySelector("#handOverlay");
       const pen = overlay.getContext("2d");
 
+      const palmTrail = [];
+      let startNewSegment = true;
+
+      function resetTrail() {
+        palmTrail.length = 0;
+        startNewSegment = true;
+        pen.clearRect(0, 0, overlay.width, overlay.height);
+      }
+
+      input.addEventListener("change", resetTrail);
+      video.addEventListener("seeking", resetTrail);
+
+      function drawPalmTrail() {
+        pen.beginPath();
+
+        for (const point of palmTrail) {
+          const px = point.x * overlay.width;
+          const py = point.y * overlay.height;
+
+          if (point.startsSegment) {
+            pen.moveTo(px, py);
+          } else {
+            pen.lineTo(px, py);
+          }
+        }
+
+        pen.strokeStyle = "#a855f7";
+        pen.lineWidth = overlay.width * 0.007;
+        pen.lineCap = "round";
+        pen.lineJoin = "round";
+        pen.stroke();
+      }
+
       video.addEventListener("loadedmetadata", () => {
         overlay.width = video.videoWidth;
         overlay.height = video.videoHeight;
@@ -86,10 +119,12 @@
         pen.clearRect(0, 0, overlay.width, overlay.height);
 
         const result = handLandmarker.detectForVideo(video, now);
-        5;
         const hand = result.landmarks[0];
-        if (!hand) return;
-
+        if (!hand) {
+          startNewSegment = true;
+          drawPalmTrail();
+          return;
+        }
         const palmPoints = [hand[0], hand[5], hand[9], hand[13], hand[17]];
         const x =
           palmPoints.reduce((sum, point) => sum + point.x, 0) /
@@ -97,7 +132,9 @@
         const y =
           palmPoints.reduce((sum, point) => sum + point.y, 0) /
           palmPoints.length;
-
+          palmTrail.push({ x, y, startsSegment: startNewSegment });
+startNewSegment = false;
+drawPalmTrail();
         const fingers = [
           { joints: [1, 2, 3, 4], color: "#fbbf24" }, // Thumb
           { joints: [5, 6, 7, 8], color: "#22d3ee" }, // Index
@@ -159,7 +196,7 @@
             pen.fill();
           }
 
-        pen.restore();
+          pen.restore();
         }
         pen.beginPath();
         pen.arc(
