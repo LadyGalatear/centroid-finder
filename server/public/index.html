@@ -8,7 +8,7 @@
   <body>
     <h1>Grimoire Trial</h1>
     <p>Select a short video with your palm clearly visible</p>
-
+    <button id="cameraButton" type="button">Start camera</button>
     <input id="videoInput" type="file" accept="video/*" />
     <p id="trialResult" role="status"></p>
     <br /><br />
@@ -258,6 +258,48 @@ video.addEventListener("ended", async () => {
   } catch {
     if (video.src !== finishedVideo || !video.ended) return;
     trialResult.textContent = "Could not check your attempt.";
+  }
+});
+
+const cameraButton = document.querySelector("#cameraButton");
+
+function stopCamera() {
+  if (!video.srcObject) return;
+
+  for (const track of video.srcObject.getTracks()) {
+    track.stop();
+  }
+
+  video.srcObject = null;
+  cameraButton.textContent = "Start camera";
+  resetTrail();
+}
+
+input.addEventListener("change", stopCamera, { capture: true });
+
+cameraButton.addEventListener("click", async () => {
+  if (video.srcObject) {
+    stopCamera();
+    return;
+  }
+
+  cameraButton.disabled = true;
+
+  try {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: false,
+    });
+    video.muted = true;
+    resetTrail();
+    await video.play();
+    cameraButton.textContent = "Stop camera";
+    trialResult.textContent = "";
+  } catch (error) {
+    stopCamera();
+    trialResult.textContent = `Camera could not start (${error.name}).`;
+  } finally {
+    cameraButton.disabled = false;
   }
 });
     </script>
