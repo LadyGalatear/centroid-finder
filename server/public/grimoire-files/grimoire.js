@@ -1,4 +1,5 @@
 import { drawGrimoire } from "./grimoire-book.js";
+import { drawHandMagic } from "./grimoire-effects.js";
 
 import {
         FilesetResolver,
@@ -88,25 +89,59 @@ import {
         pen.clearRect(0, 0, overlay.width, overlay.height);
 
         if (video.srcObject) {
-  const { landmarks } = handLandmarker.detectForVideo(video, now);
-  const status = `Hands detected: ${landmarks.length} / 2`;
-  if (trialResult.textContent !== status) trialResult.textContent = status;
-  if (landmarks.length < 2) return;
-
-  const [firstHand, secondHand] = landmarks;
-  const firstPalm = firstHand[9];
-  const secondPalm = secondHand[9];
-
-  const centerX = ((firstPalm.x + secondPalm.x) / 2) * overlay.width;
-  const centerY = ((firstPalm.y + secondPalm.y) / 2) * overlay.height;
-  const gap = Math.abs(firstPalm.x - secondPalm.x);
-  const opening = Math.max(0, Math.min(1, (gap - 0.15) / 0.3));
-
-  drawGrimoire(pen, centerX, centerY, overlay.width * 0.24, opening);
-
-  return;
-}
-
+          const { landmarks } = handLandmarker.detectForVideo(video, now);
+          const [firstHand, secondHand] = landmarks;
+        
+          const message = landmarks.length === 0
+            ? "Raise one or both hands."
+            : secondHand
+              ? "Spread your hands apart to open the book."
+              : "Spread your thumb and index finger to open the book.";
+        
+          if (trialResult.textContent !== message) {
+            trialResult.textContent = message;
+          }
+        
+          if (!firstHand) return;
+        
+          const firstPalm = firstHand[9];
+          const secondPalm = secondHand ? secondHand[9] : firstPalm;
+          const width = overlay.width;
+          const height = overlay.height;
+        
+          const centerX = ((firstPalm.x + secondPalm.x) / 2) * width;
+          const centerY = ((firstPalm.y + secondPalm.y) / 2) * height;
+          const bookHeight = Math.min(width * 0.24, height * 0.34);
+        
+          const distance = (a, b) =>
+            Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
+        
+          const palmSize = Math.max(1, distance(firstHand[0], firstPalm));
+          const openingAmount = secondHand
+            ? (distance(firstPalm, secondPalm) / width - 0.15) / 0.3
+            : (distance(firstHand[4], firstHand[8]) / palmSize - 0.22) / 0.78;
+          const opening = Math.max(0, Math.min(1, openingAmount));
+        
+          drawHandMagic(pen, landmarks, width, height, opening, now);
+        
+          const reveal = Math.max(0, Math.min(1, (opening - 0.12) / 0.3));
+          if (reveal > 0) {
+            pen.save();
+            pen.globalAlpha = reveal;
+            drawGrimoire(
+              pen,
+              centerX,
+              centerY - (secondHand ? 0 : bookHeight * 0.6),
+              bookHeight * (0.75 + reveal * 0.25),
+              opening,
+              now,
+              Infinity
+            );
+            pen.restore();
+          }
+        
+          return;
+        }
         pen.beginPath();
         pen.ellipse(
           overlay.width * 0.5,
