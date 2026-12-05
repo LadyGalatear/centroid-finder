@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Grimoire Trial</title>
+    <link rel="stylesheet" href="./grimoire.css" />
+  </head>
+  <body>
+    <h1>Grimoire Trial</h1>
+    <p>Select a short video with your palm clearly visible</p>
+    <button id="cameraButton" type="button">Start camera</button>
+    <input id="videoInput" type="file" accept="video/*" />
+    <p id="trialResult" role="status"></p>
+    <br /><br />
+    <div class="camera-stage">
+      <video
+        id="video"
+        controls
+        playsinline
+      ></video>
+      <canvas id="handOverlay"></canvas>
+    </div>
+    <script type="module" src="./grimoire.js"></script>
+  </body>
+</html>

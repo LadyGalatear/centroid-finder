@@ -1,38 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Grimoire Trial</title>
-  </head>
-  <body>
-    <h1>Grimoire Trial</h1>
-    <p>Select a short video with your palm clearly visible</p>
-    <button id="cameraButton" type="button">Start camera</button>
-    <input id="videoInput" type="file" accept="video/*" />
-    <p id="trialResult" role="status"></p>
-    <br /><br />
-    <div style="position: relative; width: 640px; max-width: 100%">
-      <video
-        id="video"
-        controls
-        playsinline
-        style="display: block; width: 100%"
-      ></video>
-      <canvas
-        id="handOverlay"
-        style="
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          pointer-events: none;
-        "
-      >
-      </canvas>
-    </div>
-    <script type="module">
-      import {
+import { drawGrimoire } from "./grimoire-book.js";
+
+import {
         FilesetResolver,
         HandLandmarker,
       } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs";
@@ -49,7 +17,7 @@
             "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
         },
         runningMode: "VIDEO",
-        numHands: 1,
+        numHands: 2,
       });
 
       console.log("Hand model ready");
@@ -118,6 +86,26 @@
         lastDetectionTime = now;
 
         pen.clearRect(0, 0, overlay.width, overlay.height);
+
+        if (video.srcObject) {
+  const { landmarks } = handLandmarker.detectForVideo(video, now);
+  const status = `Hands detected: ${landmarks.length} / 2`;
+  if (trialResult.textContent !== status) trialResult.textContent = status;
+  if (landmarks.length < 2) return;
+
+  const [firstHand, secondHand] = landmarks;
+  const firstPalm = firstHand[9];
+  const secondPalm = secondHand[9];
+
+  const centerX = ((firstPalm.x + secondPalm.x) / 2) * overlay.width;
+  const centerY = ((firstPalm.y + secondPalm.y) / 2) * overlay.height;
+  const gap = Math.abs(firstPalm.x - secondPalm.x);
+  const opening = Math.max(0, Math.min(1, (gap - 0.15) / 0.3));
+
+  drawGrimoire(pen, centerX, centerY, overlay.width * 0.24, opening);
+
+  return;
+}
 
         pen.beginPath();
         pen.ellipse(
@@ -214,16 +202,29 @@
 
           pen.restore();
         }
-        pen.beginPath();
-        pen.arc(
-          x * overlay.width,
-          y * overlay.height,
-          overlay.width * 0.015,
-          0,
-          Math.PI * 2
-        );
-        pen.fillStyle = "#a855f7";
-        pen.fill();
+        
+        const sealRadius = overlay.width * 0.045;
+
+pen.save();
+pen.translate(x * overlay.width, y * overlay.height);
+pen.rotate(now / 650);
+pen.lineWidth = Math.max(2, sealRadius * 0.06);
+pen.shadowBlur = sealRadius * 0.3;
+
+pen.strokeStyle = "#fbbf24";
+pen.shadowColor = "#fbbf24";
+pen.setLineDash([sealRadius * 0.28, sealRadius * 0.14]);
+pen.beginPath();
+pen.arc(0, 0, sealRadius, 0, Math.PI * 2);
+pen.stroke();
+
+pen.setLineDash([]);
+pen.strokeStyle = "#c084fc";
+pen.shadowColor = "#c084fc";
+pen.rotate(Math.PI / 4);
+pen.strokeRect(-sealRadius / 2, -sealRadius / 2, sealRadius, sealRadius);
+
+pen.restore(); 
       }
       video.requestVideoFrameCallback(drawHandFrame);
 
@@ -302,6 +303,3 @@ cameraButton.addEventListener("click", async () => {
     cameraButton.disabled = false;
   }
 });
-    </script>
-  </body>
-</html>
