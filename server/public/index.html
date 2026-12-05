@@ -10,6 +10,7 @@
     <p>Select a short video with your palm clearly visible</p>
 
     <input id="videoInput" type="file" accept="video/*" />
+    <p id="trialResult" role="status"></p>
     <br /><br />
     <div style="position: relative; width: 640px; max-width: 100%">
       <video
@@ -225,6 +226,40 @@
         pen.fill();
       }
       video.requestVideoFrameCallback(drawHandFrame);
+
+
+      const trialResult = document.querySelector("#trialResult");
+
+input.addEventListener("change", () => {
+  trialResult.textContent = "";
+});
+
+video.addEventListener("seeking", () => {
+  trialResult.textContent = "";
+});
+
+video.addEventListener("ended", async () => {
+  const finishedVideo = video.src;
+  trialResult.textContent = "Checking your attempt...";
+
+  try {
+    const response = await fetch("/grimoire/check-target", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ points: palmTrail }),
+    });
+
+    if (!response.ok) throw new Error("Target check failed");
+
+    const { hit } = await response.json();
+    if (video.src !== finishedVideo || !video.ended) return;
+
+    trialResult.textContent = hit ? "Target reached!" : "Try again!";
+  } catch {
+    if (video.src !== finishedVideo || !video.ended) return;
+    trialResult.textContent = "Could not check your attempt.";
+  }
+});
     </script>
   </body>
 </html>
