@@ -118,6 +118,20 @@
 
         pen.clearRect(0, 0, overlay.width, overlay.height);
 
+        pen.beginPath();
+        pen.ellipse(
+          overlay.width * 0.5,
+          overlay.height * 0.5,
+          overlay.width * 0.06,
+          overlay.height * 0.06,
+          0,
+          0,
+          Math.PI * 2
+        );
+        pen.strokeStyle = "#fbbf24";
+        pen.lineWidth = overlay.width * 0.006;
+        pen.stroke();
+
         const result = handLandmarker.detectForVideo(video, now);
         const hand = result.landmarks[0];
         if (!hand) {
