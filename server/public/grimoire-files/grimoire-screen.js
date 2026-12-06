@@ -39,13 +39,11 @@ let frame = 0;
 let rankTimer = 0;
 
 export function showScreenSpell(book, cameraCanvas) {
-  const page = book.page ?? 0;
-  const castAt = book.flippedAt ?? book.openedAt;
-  const previous = shown.get(book);
+  const castAt = book.castAt;
+if (!Number.isFinite(castAt) || shown.get(book) === castAt) return;
 
-  if (previous?.page === page && previous.castAt === castAt) return;
-  shown.set(book, { page, castAt });
-
+const page = book.page ?? 0;
+shown.set(book, castAt);
   cancelAnimationFrame(frame);
   clearTimeout(rankTimer);
 
