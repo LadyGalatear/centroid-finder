@@ -42,6 +42,37 @@ const deck = [];
 const OPEN_HOLD_MS = 160;
 const TRACKING_GRACE_MS = 220;
 
+// hands swipes :)
+const PAGE_COUNT = 3;
+const SWIPE_WINDOW_MS = 420;
+const FLIP_COOLDOWN_MS = 550;
+
+function updatePageSwipe(book, x, y, width, height, now) {
+  const start = book.swipeStart;
+
+  if (now - start.time > SWIPE_WINDOW_MS) {
+    book.swipeStart = { x, y, time: now };
+    return;
+  }
+
+  if (now - book.flippedAt < FLIP_COOLDOWN_MS) return;
+
+  const dx = x - start.x;
+  const dy = y - start.y;
+
+  if (Math.abs(dx) < width * 0.17 || Math.abs(dy) > height * 0.10) return;
+
+  book.swipeStart = { x, y, time: now };
+
+  const direction = dx > 0 ? 1 : -1;
+  const nextPage = Math.max(0, Math.min(PAGE_COUNT - 1, book.page + direction));
+
+  if (nextPage === book.page) return;
+
+  book.previousPage = book.page;
+  book.page = nextPage;
+  book.flippedAt = now;
+}
 function drawSpell() {
   if (deck.length === 0) deck.push(...spells);
   return deck.splice(Math.floor(Math.random() * deck.length), 1)[0];
@@ -114,12 +145,26 @@ export class GrimoireGestures {
 
       if (open && !state.book && now - state.openSince >= OPEN_HOLD_MS) {
         state.spell ??= drawSpell();
-        state.book = { spell: state.spell, openedAt: now, x, y };
+        state.book = {
+          spell: state.spell,
+          openedAt: now,
+          x,
+          y,
+          page: 0,
+          previousPage: 0,
+          flippedAt: -Infinity,
+          swipeStart: { x, y, time: now },
+        };
       }
 
       if (state.book) {
         state.book.x += (x - state.book.x) * 0.68;
         state.book.y += (y - state.book.y) * 0.68;
+        if (state.book) {
+          state.book.x += (x - state.book.x) * 0.68;
+          state.book.y += (y - state.book.y) * 0.68;
+          if (open) updatePageSwipe(state.book, x, y, width, height, now);
+        }
       }
     });
 
