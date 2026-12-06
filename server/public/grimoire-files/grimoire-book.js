@@ -115,25 +115,51 @@ function makePages(spell, page) {
     ctx.restore();
   }
 
-  if (page === 0) {
-    writeText(ctx, "INCANTATION", -82, -58, 10);
-    spell.incantation.forEach((line, index) => {
-      writeText(ctx, line, -82, -21 + index * 22, 14, true);
-    });
-    writeText(ctx, "SPELL TRAIT", -82, 37, 9);
-    writeText(ctx, spell.trait, -82, 57, 13);
-  } else if (page === 1) {
-    writeText(ctx, "SPELL NOTES", -82, -58, 10);
-    writeText(ctx, spell.attribute, -82, -22, 17, true);
-    writeText(ctx, `Rank ${spell.rank}`, -82, 6, 13);
-    writeText(ctx, spell.trait, -82, 38, 13);
-  } else {
-    writeText(ctx, "THE SEAL", -82, -58, 10);
-    drawSigil(ctx, -82, -3, spell.sigil, "#492e2c");
-    writeText(ctx, spell.title, -82, 45, 13, true);
-  }
-  
-  writeText(ctx, `${page + 1} / 3`, -82, 72, 10);
+  const spellsByBook = {
+    "Astral Ember": [
+      ["Star Spark", "Wake the sleeping embers.", "A trail of golden sparks."],
+      ["Ember Ring", "Circle me in living flame.", "A ring of fire spreads outward."],
+      ["Meteor Rain", "Let the heavens fall in fire.", "Glowing embers rain down."],
+    ],
+    "Lunar Veil": [
+      ["Moon Lantern", "Silver light, show me the way.", "Small lights orbit your palm."],
+      ["Mist Veil", "Let the night cover my steps.", "A ribbon of mist uncurls."],
+      ["Crescent Ward", "Moon above, shelter me.", "A silver crescent forms a shield."],
+    ],
+    "Verdant Crown": [
+      ["Seed of Light", "Little seed, wake and grow.", "Green motes rise from your palm."],
+      ["Bramble Circle", "Roots below, stand with me.", "A ring of vines grows outward."],
+      ["Petal Gale", "Let the petals take the wind.", "Petals spiral through the air."],
+    ],
+    "Tempest Codex": [
+      ["Static Thread", "Small storm, gather here.", "Blue sparks jump between points."],
+      ["Forked Bolt", "Sky of iron, answer me.", "A bolt splits into three."],
+      ["Thunder Ring", "Thunder, roll beyond my hand.", "A bright shockwave expands."],
+    ],
+    "Glacier Archive": [
+      ["Frost Bloom", "Winter, breathe upon my hand.", "Ice crystals bloom in place."],
+      ["Glass Shards", "Cold light, break into stars.", "Ice shards scatter outward."],
+      ["Winter Halo", "Hold the cold in a circle.", "Snow orbits in a pale ring."],
+    ],
+    "Obsidian Oath": [
+      ["Shadow Trace", "Follow my hand, silent shade.", "A dark ribbon trails your palm."],
+      ["Night Bind", "Tie the dark into a knot.", "Violet threads gather inward."],
+      ["Eclipse Seal", "Let the last light fade.", "A dark seal opens with a violet rim."],
+    ],
+  };
+
+  const chapter = spellsByBook[spell.title]?.[page];
+  const [spellName, words, description] = chapter ?? [
+    spell.attribute,
+    spell.incantation.join(" "),
+    spell.trait,
+  ];
+
+  writeText(ctx, `SPELL ${page + 1}`, -82, -58, 10);
+  writeText(ctx, spellName, -82, -29, 17, true);
+  writeText(ctx, words, -82, 1, 12, true);
+  writeText(ctx, "EFFECT", -82, 29, 9);
+  writeText(ctx, description, -82, 49, 11);
 
   writeText(ctx, spell.title, 82, -56, 19, true);
   drawSigil(ctx, 82, -19, spell.sigil, "#492e2c");
