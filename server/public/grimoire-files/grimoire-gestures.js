@@ -44,27 +44,36 @@ const TRACKING_GRACE_MS = 220;
 
 // hands swipes :)
 const PAGE_COUNT = 3;
-const SWIPE_WINDOW_MS = 420;
+const SWIPE_WINDOW_MS = 950;
 const FLIP_COOLDOWN_MS = 550;
 
 function updatePageSwipe(book, x, y, width, height, now) {
-  const start = book.swipeStart;
+  if (book.swipeAnchor !== book.swipeStart) {
+    book.swipeAnchor = book.swipeStart;
+    book.swipeSamples = [book.swipeStart];
+  }
 
-  if (now - start.time > SWIPE_WINDOW_MS) {
-    book.swipeStart = { x, y, time: now };
+  if (now - book.flippedAt < FLIP_COOLDOWN_MS) {
+    book.swipeSamples = [];
     return;
   }
 
-  if (now - book.flippedAt < FLIP_COOLDOWN_MS) return;
+  const samples = book.swipeSamples.filter(
+    point => now - point.time <= SWIPE_WINDOW_MS
+  );
 
-  const dx = x - start.x;
-  const dy = y - start.y;
+  const start = samples.find(point =>
+    Math.abs(x - point.x) >= width * 0.08 &&
+    Math.abs(y - point.y) <= height * 0.16
+  );
 
-  if (Math.abs(dx) < width * 0.17 || Math.abs(dy) > height * 0.10) return;
+  samples.push({ x, y, time: now });
+  book.swipeSamples = samples;
 
-  book.swipeStart = { x, y, time: now };
+  if (!start) return;
 
-  const direction = dx > 0 ? 1 : -1;
+  book.swipeSamples = [];
+  const direction = x > start.x ? 1 : -1;
   const nextPage = Math.max(0, Math.min(PAGE_COUNT - 1, book.page + direction));
 
   if (nextPage === book.page) return;
@@ -98,28 +107,28 @@ function countExtendedFingers(hand, width, height) {
 export class GrimoireGestures {
   hands = new Map();
   openHands = 0;
+  holderKey = null;
+  swipeHandKey = null;
 
   update(hands, labels, width, height, now) {
     this.openHands = 0;
-
-    // Clear stale positions before assigning this frame's detections.
-    for (const state of this.hands.values()) {
-      if (now - state.lastSeen > TRACKING_GRACE_MS) {
-        state.openSince = null;
-        state.book = null;
-      }
-    }
+    const visibleHands = new Map();
 
     hands.forEach((hand, index) => {
       const label = labels[index];
-      const uniqueLabel = label && labels.indexOf(label) === labels.lastIndexOf(label);
+      const uniqueLabel =
+        label && labels.indexOf(label) === labels.lastIndexOf(label);
       const key = uniqueLabel ? label : index;
+      const x = (hand[0].x + hand[5].x + hand[17].x) * width / 3;
+      const y = (hand[0].y + hand[5].y + hand[17].y) * height / 3;
+      const open = countExtendedFingers(hand, width, height) >= 3;
+
+      visibleHands.set(key, { x, y });
 
       let state = this.hands.get(key);
       if (!state) {
         state = {
           openSince: null,
-          lastSeen: now,
           lastOpen: -Infinity,
           spell: null,
           book: null,
@@ -127,49 +136,118 @@ export class GrimoireGestures {
         this.hands.set(key, state);
       }
 
-      state.lastSeen = now;
-      const open = countExtendedFingers(hand, width, height) >= 3;
-
-      if (open) {
-        this.openHands += 1;
-        state.lastOpen = now;
-        state.openSince ??= now;
-      } else if (now - state.lastOpen > TRACKING_GRACE_MS) {
+      if (!open) {
         state.openSince = null;
-        state.book = null;
         return;
       }
 
-      const x = (hand[0].x + hand[5].x + hand[17].x) * width / 3;
-      const y = (hand[0].y + hand[5].y + hand[17].y) * height / 3;
+      this.openHands += 1;
+      state.openSince ??= now;
+      state.lastOpen = now;
+    });
 
-      if (open && !state.book && now - state.openSince >= OPEN_HOLD_MS) {
+    for (const [key, state] of this.hands) {
+      if (!visibleHands.has(key)) state.openSince = null;
+    }
+
+    // Keep the first hand as the holder until it closes or leaves view.
+    if (this.holderKey !== null) {
+      const holder = this.hands.get(this.holderKey);
+
+      if (now - holder.lastOpen > TRACKING_GRACE_MS) {
+        holder.book = null;
+        this.holderKey = null;
+        this.swipeHandKey = null;
+      }
+    }
+
+    if (this.holderKey === null) {
+      for (const [key, position] of visibleHands) {
+        const state = this.hands.get(key);
+        if (state.openSince === null || now - state.openSince < OPEN_HOLD_MS) {
+          continue;
+        }
+
         state.spell ??= drawSpell();
         state.book = {
           spell: state.spell,
           openedAt: now,
-          x,
-          y,
+          x: position.x,
+          y: position.y,
           page: 0,
           previousPage: 0,
           flippedAt: -Infinity,
-          swipeStart: { x, y, time: now },
+          swipeStart: null,
         };
-      }
 
-      if (state.book) {
-        state.book.x += (x - state.book.x) * 0.68;
-        state.book.y += (y - state.book.y) * 0.68;
-        if (state.book) {
-          state.book.x += (x - state.book.x) * 0.68;
-          state.book.y += (y - state.book.y) * 0.68;
-          if (open) updatePageSwipe(state.book, x, y, width, height, now);
-        }
+        this.holderKey = key;
+        break;
       }
+    }
+
+    if (this.holderKey === null) return [];
+
+    const book = this.hands.get(this.holderKey).book;
+    const holderPosition = visibleHands.get(this.holderKey);
+
+    if (holderPosition) {
+      book.x += (holderPosition.x - book.x) * 0.68;
+      book.y += (holderPosition.y - book.y) * 0.68;
+    }
+
+    // Only the other hand can turn pages.
+    const swipeHand = holderPosition
+      ? Array.from(visibleHands.entries()).find(([key]) => key !== this.holderKey)
+      : undefined;
+
+    if (!swipeHand) {
+      this.swipeHandKey = null;
+      book.swipeStart = null;
+      book.swipePosition = null;
+      book.isPinching = false;
+      return [book];
+    }
+
+    const [key, position] = swipeHand;
+    const castingIndex = hands.findIndex((_, index) => {
+      const label = labels[index];
+      const uniqueLabel =
+        label && labels.indexOf(label) === labels.lastIndexOf(label);
+      return (uniqueLabel ? label : index) === key;
     });
+    
+    const castingHand = hands[castingIndex];
+    
+    if (castingHand) {
+      const distance = (a, b) => Math.hypot(
+        (castingHand[a].x - castingHand[b].x) * width,
+        (castingHand[a].y - castingHand[b].y) * height
+      );
+    
+      const palmSize = Math.max(1, distance(0, 9));
+      const gap = distance(4, 8) / palmSize;
+    
+      if (gap < 0.30 && !book.isPinching) {
+        book.isPinching = true;
+        book.castAt = now;
+      }
+    
+      if (book.isPinching) {
+        book.swipeStart = null;
+        book.swipeSamples = [];
+    
+        if (gap > 0.48) book.isPinching = false;
+        return [book];
+      }
+    }
+    book.swipePosition = position;
+    if (this.swipeHandKey !== key || !book.swipeStart) {
+      this.swipeHandKey = key;
+      book.swipeStart = { x: position.x, y: position.y, time: now };
+    } else {
+      updatePageSwipe(book, position.x, position.y, width, height, now);
+    }
 
-    return Array.from(this.hands.values()).flatMap(
-      state => state.book ? [state.book] : []
-    );
+    return [book];
   }
 }
