@@ -1,29 +1,210 @@
-body {
-  margin: 2rem auto;
-  padding: 0 1rem;
-  max-width: 800px;
-  background: #140e20;
-  color: #f5e8ce;
-  font-family: Georgia, serif;
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 18px;
+
+  --text: #faf2ff;
+  --muted: #d4c6e4;
+  --gold: #f6d692;
+  --line: #9e7ec65c;
 }
-button {
-  padding: .55rem 1rem;
-  color: #21152b;
-  background: #e9c477;
-  border: 0;
-  border-radius: .25rem;
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: #0e0918;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+  width: min(100% - 2rem, 1040px);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 7vw, 5.5rem) 0 3rem;
+  color: var(--text);
+  text-align: center;
+}
+
+/* Night sky and small constellations. */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(2px 2px at 11% 24%, #ffe1a0 98%, transparent),
+    radial-gradient(2px 2px at 18% 61%, #caa7ff 98%, transparent),
+    radial-gradient(2px 2px at 29% 13%, #e0c1ff 98%, transparent),
+    radial-gradient(2px 2px at 73% 17%, #ffe1a0 98%, transparent),
+    radial-gradient(2px 2px at 89% 33%, #caa7ff 98%, transparent),
+    radial-gradient(2px 2px at 83% 76%, #ffe1a0 98%, transparent),
+    radial-gradient(ellipse at 50% -10%, #472769 0%, transparent 58%),
+    radial-gradient(ellipse at 88% 82%, #261548 0%, transparent 52%),
+    linear-gradient(155deg, #171023, #0c0914 72%);
+}
+
+/* An orbit pattern behind the camera. */
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: 7vh;
+  right: -110px;
+  width: clamp(280px, 44vw, 640px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.48;
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 40px,
+    #c29ae935 41px 42px,
+    transparent 43px 58px
+  );
+  mask-image: linear-gradient(145deg, #000 15%, transparent 77%);
+}
+
+h1 {
+  margin: 0;
+  color: #fff0ce;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.65rem, 8vw, 5.75rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  text-shadow: 0 4px 40px #be8cff63;
+}
+
+h1::after {
+  content: "";
+  display: block;
+  width: min(12rem, 60%);
+  height: 1px;
+  margin: 1.15rem auto;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+body > p:first-of-type {
+  max-width: 38rem;
+  margin: 0 auto 1.35rem;
+  color: var(--muted);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.55;
+}
+
+button,
+input[type="file"] {
+  margin: 0.2rem;
+  font: inherit;
+}
+
+button,
+input[type="file"]::file-selector-button {
+  min-height: 2.65rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #241835;
+  color: var(--text);
+  font-weight: 650;
   cursor: pointer;
 }
+
+#cameraButton {
+  border-color: #ffe4ac;
+  background: linear-gradient(135deg, #ffe6af, #d7a65d);
+  color: #251629;
+  box-shadow: 0 5px 22px #f4bf6040;
+}
+
+button:hover:not(:disabled),
+input[type="file"]::file-selector-button:hover {
+  filter: brightness(1.18);
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+button:focus-visible,
+input[type="file"]:focus-visible {
+  outline: 2px solid #e1aeff;
+  outline-offset: 4px;
+}
+
+input[type="file"] {
+  max-width: min(100%, 18rem);
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 0.55rem;
+}
+
+#trialResult {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.95rem auto 1.2rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #1d142be6;
+  color: #f3dcff;
+  font-size: clamp(1rem, 2vw, 1.18rem);
+  line-height: 1.45;
+}
+
+#trialResult:empty,
+body > br {
+  display: none;
+}
+
 .camera-stage {
   position: relative;
-  width: min(100%, 720px);
-  outline: 1px solid #ae8749;
+  width: min(130%, 1060px);
+  margin: 1.25rem auto 0;
+  overflow: hidden;
+  border: 1px solid #dcb884ab;
+  border-radius: 1.15rem;
+  background: #100b18;
+  box-shadow:
+    0 0 0 6px #c594ff16,
+    0 0 44px #9b55e64a,
+    0 22px 70px #0009;
 }
-.camera-stage video { display: block; width: 100%; }
+
+.camera-stage video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 #handOverlay {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+@media (max-width: 520px) {
+  body {
+    width: calc(100% - 1.5rem);
+  }
+
+  input[type="file"] {
+    display: block;
+    margin: 0.6rem auto 0;
+  }
+
+  .camera-stage {
+    border-radius: 0.8rem;
+  }
 }
