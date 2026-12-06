@@ -1,32 +1,62 @@
 const spells = [
   {
-    title: "Astral Ember", attribute: "Starfire", rank: "A",
-    trait: "Piercing heat", color: "#ffd087", cover: "#502615", sigil: "star",
+    title: "Astral Ember",
+    attribute: "Starfire",
+    rank: "A",
+    trait: "Piercing heat",
+    color: "#ffd087",
+    cover: "#502615",
+    sigil: "star",
     incantation: ["Falling stars,", "lend me your fire."],
   },
   {
-    title: "Lunar Veil", attribute: "Moonlight", rank: "A",
-    trait: "Illusion ward", color: "#d8c3ff", cover: "#262039", sigil: "moon",
+    title: "Lunar Veil",
+    attribute: "Moonlight",
+    rank: "A",
+    trait: "Illusion ward",
+    color: "#d8c3ff",
+    cover: "#262039",
+    sigil: "moon",
     incantation: ["Silver moon,", "open the hidden gate."],
   },
   {
-    title: "Verdant Crown", attribute: "Wildwood", rank: "B",
-    trait: "Restoring field", color: "#a6f0a1", cover: "#213325", sigil: "leaf",
+    title: "Verdant Crown",
+    attribute: "Wildwood",
+    rank: "B",
+    trait: "Restoring field",
+    color: "#a6f0a1",
+    cover: "#213325",
+    sigil: "leaf",
     incantation: ["Roots below,", "shelter those above."],
   },
   {
-    title: "Tempest Codex", attribute: "Storm", rank: "S",
-    trait: "Chain lightning", color: "#9ee9ff", cover: "#182d49", sigil: "bolt",
+    title: "Tempest Codex",
+    attribute: "Storm",
+    rank: "S",
+    trait: "Chain lightning",
+    color: "#9ee9ff",
+    cover: "#182d49",
+    sigil: "bolt",
     incantation: ["Sky of iron,", "answer with thunder."],
   },
   {
-    title: "Glacier Archive", attribute: "Frost", rank: "B",
-    trait: "Frozen barrier", color: "#bbf6ff", cover: "#243749", sigil: "crystal",
+    title: "Glacier Archive",
+    attribute: "Frost",
+    rank: "B",
+    trait: "Frozen barrier",
+    color: "#bbf6ff",
+    cover: "#243749",
+    sigil: "crystal",
     incantation: ["Winter,", "seal this place in glass."],
   },
   {
-    title: "Obsidian Oath", attribute: "Shadow", rank: "S",
-    trait: "Binding field", color: "#ffa5dc", cover: "#361527", sigil: "diamond",
+    title: "Obsidian Oath",
+    attribute: "Shadow",
+    rank: "S",
+    trait: "Binding field",
+    color: "#ffa5dc",
+    cover: "#361527",
+    sigil: "diamond",
     incantation: ["Silent shadow,", "bind what I mark."],
   },
 ];
@@ -59,12 +89,13 @@ function updatePageSwipe(book, x, y, width, height, now) {
   }
 
   const samples = book.swipeSamples.filter(
-    point => now - point.time <= SWIPE_WINDOW_MS
+    (point) => now - point.time <= SWIPE_WINDOW_MS
   );
 
-  const start = samples.find(point =>
-    Math.abs(x - point.x) >= width * 0.08 &&
-    Math.abs(y - point.y) <= height * 0.16
+  const start = samples.find(
+    (point) =>
+      Math.abs(x - point.x) >= width * 0.08 &&
+      Math.abs(y - point.y) <= height * 0.16
   );
 
   samples.push({ x, y, time: now });
@@ -98,9 +129,10 @@ function countExtendedFingers(hand, width, height) {
   const palmLength = distance(0, 9);
   if (palmLength < 5) return 0;
 
-  return fingers.filter(([base, joint, tip]) =>
-    distance(0, tip) > distance(0, joint) + palmLength * 0.04 &&
-    distance(base, tip) > distance(base, joint) * 1.2
+  return fingers.filter(
+    ([base, joint, tip]) =>
+      distance(0, tip) > distance(0, joint) + palmLength * 0.04 &&
+      distance(base, tip) > distance(base, joint) * 1.2
   ).length;
 }
 
@@ -119,8 +151,8 @@ export class GrimoireGestures {
       const uniqueLabel =
         label && labels.indexOf(label) === labels.lastIndexOf(label);
       const key = uniqueLabel ? label : index;
-      const x = (hand[0].x + hand[5].x + hand[17].x) * width / 3;
-      const y = (hand[0].y + hand[5].y + hand[17].y) * height / 3;
+      const x = ((hand[0].x + hand[5].x + hand[17].x) * width) / 3;
+      const y = ((hand[0].y + hand[5].y + hand[17].y) * height) / 3;
       const open = countExtendedFingers(hand, width, height) >= 3;
 
       visibleHands.set(key, { x, y });
@@ -190,6 +222,18 @@ export class GrimoireGestures {
     const book = this.hands.get(this.holderKey).book;
     const holderPosition = visibleHands.get(this.holderKey);
 
+    const holderState = this.hands.get(this.holderKey);
+
+    if (
+      holderPosition &&
+      holderState.openSince !== null &&
+      now - holderState.openSince >= 450 &&
+      !book.palmSpellCast
+    ) {
+      book.palmSpellCast = true;
+      book.castAt = now;
+    }
+
     if (holderPosition) {
       book.x += (holderPosition.x - book.x) * 0.68;
       book.y += (holderPosition.y - book.y) * 0.68;
@@ -197,7 +241,9 @@ export class GrimoireGestures {
 
     // Only the other hand can turn pages.
     const swipeHand = holderPosition
-      ? Array.from(visibleHands.entries()).find(([key]) => key !== this.holderKey)
+      ? Array.from(visibleHands.entries()).find(
+          ([key]) => key !== this.holderKey
+        )
       : undefined;
 
     if (!swipeHand) {
@@ -215,27 +261,28 @@ export class GrimoireGestures {
         label && labels.indexOf(label) === labels.lastIndexOf(label);
       return (uniqueLabel ? label : index) === key;
     });
-    
+
     const castingHand = hands[castingIndex];
-    
+
     if (castingHand) {
-      const distance = (a, b) => Math.hypot(
-        (castingHand[a].x - castingHand[b].x) * width,
-        (castingHand[a].y - castingHand[b].y) * height
-      );
-    
+      const distance = (a, b) =>
+        Math.hypot(
+          (castingHand[a].x - castingHand[b].x) * width,
+          (castingHand[a].y - castingHand[b].y) * height
+        );
+
       const palmSize = Math.max(1, distance(0, 9));
       const gap = distance(4, 8) / palmSize;
-    
-      if (gap < 0.30 && !book.isPinching) {
+
+      if (gap < 0.3 && !book.isPinching) {
         book.isPinching = true;
         book.castAt = now;
       }
-    
+
       if (book.isPinching) {
         book.swipeStart = null;
         book.swipeSamples = [];
-    
+
         if (gap > 0.48) book.isPinching = false;
         return [book];
       }
