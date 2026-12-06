@@ -68,7 +68,7 @@ function drawSigil(ctx, x, y, shape, color) {
   ctx.restore();
 }
 
-function makePages(spell) {
+function makePages(spell, page) {
   const canvas = document.createElement("canvas");
   canvas.width = 368;
   canvas.height = 224;
@@ -115,12 +115,25 @@ function makePages(spell) {
     ctx.restore();
   }
 
-  writeText(ctx, "INCANTATION", -82, -58, 10);
-  spell.incantation.forEach((line, index) => {
-    writeText(ctx, line, -82, -21 + index * 22, 14, true);
-  });
-  writeText(ctx, "SPELL TRAIT", -82, 37, 9);
-  writeText(ctx, spell.trait, -82, 57, 13);
+  if (page === 0) {
+    writeText(ctx, "INCANTATION", -82, -58, 10);
+    spell.incantation.forEach((line, index) => {
+      writeText(ctx, line, -82, -21 + index * 22, 14, true);
+    });
+    writeText(ctx, "SPELL TRAIT", -82, 37, 9);
+    writeText(ctx, spell.trait, -82, 57, 13);
+  } else if (page === 1) {
+    writeText(ctx, "SPELL NOTES", -82, -58, 10);
+    writeText(ctx, spell.attribute, -82, -22, 17, true);
+    writeText(ctx, `Rank ${spell.rank}`, -82, 6, 13);
+    writeText(ctx, spell.trait, -82, 38, 13);
+  } else {
+    writeText(ctx, "THE SEAL", -82, -58, 10);
+    drawSigil(ctx, -82, -3, spell.sigil, "#492e2c");
+    writeText(ctx, spell.title, -82, 45, 13, true);
+  }
+  
+  writeText(ctx, `${page + 1} / 3`, -82, 72, 10);
 
   writeText(ctx, spell.title, 82, -56, 19, true);
   drawSigil(ctx, 82, -19, spell.sigil, "#492e2c");
@@ -193,34 +206,51 @@ export function drawPalmGrimoire(ctx, book, size, now) {
   if (size <= 0) return;
 
   const { spell, openedAt, x, y } = book;
-  const opening = Math.max(0, Math.min(1, (now - openedAt) / 240));
-  const width = size * 1.36;
-  const height = width * 224 / 368;
+  const page = book.page ?? 0;
+  const previousPage = book.previousPage ?? page;
+
+  let cachedPages = pagesCache.get(spell);
+  if (!cachedPages) {
+    cachedPages = [];
+    pagesCache.set(spell, cachedPages);
+  }
+
+  cachedPages[page] ??= makePages(spell, page);
+
+  const progress = Math.max(0, Math.min(1, (now - openedAt) / 440));
+  const ease = 1 - (1 - progress) ** 3;
+  const fullWidth = size * 1.36;
+  const width = fullWidth * (0.18 + ease * 0.82);
+  const height = fullWidth * (224 / 368) * (0.54 + ease * 0.46);
+
   const left = Math.max(0, Math.min(ctx.canvas.width - width, x - width / 2));
-  const top = Math.max(
-    0,
-    Math.min(ctx.canvas.height - height, y - height - 12 + Math.sin(now / 520) * 3)
-  );
+  const centerX = left + width / 2;
+  const bottom = y - 6 - ease * 18 + Math.sin(now / 520) * 2 * ease;
+  const top = Math.max(0, Math.min(ctx.canvas.height - height, bottom - height));
 
   drawMagic(ctx, book, size, now);
 
-  let pages = pagesCache.get(spell);
-  if (!pages) {
-    pages = makePages(spell);
-    pagesCache.set(spell, pages);
+  ctx.save();
+  ctx.globalAlpha = 0.35 + ease * 0.65;
+  ctx.drawImage(cachedPages[page], left, top, width, height);
+
+  const elapsed = now - (book.flippedAt ?? -Infinity);
+
+  if (elapsed >= 0 && elapsed < 380 && previousPage !== page) {
+    cachedPages[previousPage] ??= makePages(spell, previousPage);
+
+    const oldPages = cachedPages[previousPage];
+    const forward = page > previousPage;
+    const half = oldPages.width / 2;
+    const turnedWidth = (width / 2) * Math.cos((elapsed / 380) * Math.PI / 2);
+    const turnedLeft = forward ? centerX : centerX - turnedWidth;
+
+    ctx.drawImage(
+      oldPages,
+      forward ? half : 0, 0, half, oldPages.height,
+      turnedLeft, top, turnedWidth, height
+    );
   }
 
-  const revealedWidth = width * (0.15 + opening * 0.85);
-  const center = left + width / 2;
-
-  ctx.save();
-  ctx.globalAlpha = Math.min(1, 0.4 + opening);
-  ctx.drawImage(
-    pages,
-    center - revealedWidth / 2,
-    top,
-    revealedWidth,
-    height
-  );
   ctx.restore();
 }
