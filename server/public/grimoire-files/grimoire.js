@@ -1,282 +1,254 @@
-import { drawGrimoire } from "./grimoire-book.js";
-import { drawHandMagic } from "./grimoire-effects.js";
-
+import { GrimoireGestures } from "./grimoire-gestures.js";
+import { drawPalmGrimoire } from "./grimoire-book.js";
 import {
-        FilesetResolver,
-        HandLandmarker,
-      } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs";
+  FilesetResolver,
+  HandLandmarker,
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs";
 
-      console.log("MediaPipe loaded:", typeof HandLandmarker);
+const video = document.querySelector("#video");
+const input = document.querySelector("#videoInput");
+const overlay = document.querySelector("#handOverlay");
+const pen = overlay.getContext("2d");
+const trialResult = document.querySelector("#trialResult");
+const cameraButton = document.querySelector("#cameraButton");
+const newPlayerButton = document.querySelector("#newPlayer");
 
-      const vision = await FilesetResolver.forVisionTasks(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
+let handLandmarker;
+let gesture = new GrimoireGestures();
+let videoUrl = null;
+let lastDetectionTime = -Infinity;
+let startNewSegment = true;
+let attempt = 0;
+
+const palmTrail = [];
+const fingers = [
+  { joints: [1, 2, 3, 4], color: "#fbbf24" },
+  { joints: [5, 6, 7, 8], color: "#22d3ee" },
+  { joints: [9, 10, 11, 12], color: "#f472b6" },
+  { joints: [13, 14, 15, 16], color: "#4ade80" },
+  { joints: [17, 18, 19, 20], color: "#a855f7" },
+];
+
+function setStatus(message) {
+  if (trialResult.textContent !== message) {
+    trialResult.textContent = message;
+  }
+}
+
+function resetTrail() {
+  attempt += 1;
+  gesture = new GrimoireGestures();
+  palmTrail.length = 0;
+  startNewSegment = true;
+  lastDetectionTime = -Infinity;
+  pen.clearRect(0, 0, overlay.width, overlay.height);
+}
+
+function stopCamera() {
+  const stream = video.srcObject;
+  if (!stream) return;
+
+  video.pause();
+  for (const track of stream.getTracks()) {
+    track.stop();
+  }
+
+  video.srcObject = null;
+  video.muted = false;
+  cameraButton.textContent = "Start camera";
+  setStatus("");
+  resetTrail();
+}
+
+function drawPalmTrail() {
+  pen.beginPath();
+
+  for (const point of palmTrail) {
+    const x = point.x * overlay.width;
+    const y = point.y * overlay.height;
+
+    if (point.startsSegment) {
+      pen.moveTo(x, y);
+    } else {
+      pen.lineTo(x, y);
+    }
+  }
+
+  pen.strokeStyle = "#a855f7";
+  pen.lineWidth = overlay.width * 0.007;
+  pen.lineCap = "round";
+  pen.lineJoin = "round";
+  pen.stroke();
+}
+
+function drawHandLine(hand, joints, color) {
+  pen.beginPath();
+
+  joints.forEach((joint, index) => {
+    const x = hand[joint].x * overlay.width;
+    const y = hand[joint].y * overlay.height;
+
+    if (index === 0) {
+      pen.moveTo(x, y);
+    } else {
+      pen.lineTo(x, y);
+    }
+  });
+
+  pen.strokeStyle = color;
+  pen.stroke();
+}
+
+function drawRecordedFrame(hand, now) {
+  const { width, height } = overlay;
+
+  pen.beginPath();
+  pen.ellipse(
+    width * 0.5, height * 0.5,
+    width * 0.06, height * 0.06,
+    0, 0, Math.PI * 2
+  );
+  pen.strokeStyle = "#fbbf24";
+  pen.lineWidth = width * 0.006;
+  pen.stroke();
+
+  if (!hand) {
+    startNewSegment = true;
+    drawPalmTrail();
+    return;
+  }
+
+  const palm = [0, 5, 9, 13, 17].map(joint => hand[joint]);
+  const x = palm.reduce((sum, point) => sum + point.x, 0) / palm.length;
+  const y = palm.reduce((sum, point) => sum + point.y, 0) / palm.length;
+
+  palmTrail.push({ x, y, startsSegment: startNewSegment });
+  startNewSegment = false;
+  drawPalmTrail();
+
+  pen.lineWidth = width * 0.005;
+  drawHandLine(hand, [0, 1, 5, 9, 13, 17, 0], "#d8b4fe");
+
+  for (const { joints, color } of fingers) {
+    drawHandLine(hand, joints, color);
+
+    pen.save();
+    pen.shadowColor = color;
+    pen.shadowBlur = width * 0.012;
+    pen.fillStyle = "#fff";
+
+    for (const joint of joints) {
+      pen.beginPath();
+      pen.arc(
+        hand[joint].x * width,
+        hand[joint].y * height,
+        width * 0.005,
+        0,
+        Math.PI * 2
       );
+      pen.fill();
+    }
 
-      const handLandmarker = await HandLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath:
-            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-        },
-        runningMode: "VIDEO",
-        numHands: 2,
-      });
+    pen.restore();
+  }
 
-      console.log("Hand model ready");
-      const input = document.querySelector("#videoInput");
-      const video = document.querySelector("#video");
-      let videoUrl;
+  const radius = width * 0.045;
 
-      input.addEventListener("change", () => {
-        const file = input.files[0];
-        if (!file) return;
+  pen.save();
+  pen.translate(x * width, y * height);
+  pen.rotate(now / 650);
+  pen.lineWidth = Math.max(2, radius * 0.06);
+  pen.shadowBlur = radius * 0.3;
+  pen.strokeStyle = "#fbbf24";
+  pen.shadowColor = "#fbbf24";
+  pen.setLineDash([radius * 0.28, radius * 0.14]);
+  pen.beginPath();
+  pen.arc(0, 0, radius, 0, Math.PI * 2);
+  pen.stroke();
 
-        if (videoUrl) URL.revokeObjectURL(videoUrl);
+  pen.setLineDash([]);
+  pen.strokeStyle = "#c084fc";
+  pen.shadowColor = "#c084fc";
+  pen.rotate(Math.PI / 4);
+  pen.strokeRect(-radius / 2, -radius / 2, radius, radius);
+  pen.restore();
+}
 
-        videoUrl = URL.createObjectURL(file);
-        video.src = videoUrl;
-      });
+function drawHandFrame() {
+  video.requestVideoFrameCallback(drawHandFrame);
 
-      const overlay = document.querySelector("#handOverlay");
-      const pen = overlay.getContext("2d");
+  if (video.readyState < 2) return;
 
-      const palmTrail = [];
-      let startNewSegment = true;
+  const now = performance.now();
+  if (now - lastDetectionTime < 28) return;
+  lastDetectionTime = now;
 
-      function resetTrail() {
-        palmTrail.length = 0;
-        startNewSegment = true;
-        pen.clearRect(0, 0, overlay.width, overlay.height);
-      }
+  const { width, height } = overlay;
+  if (width === 0 || height === 0) return;
 
-      input.addEventListener("change", resetTrail);
-      video.addEventListener("seeking", resetTrail);
+  pen.clearRect(0, 0, width, height);
+  const result = handLandmarker.detectForVideo(video, now);
 
-      function drawPalmTrail() {
-        pen.beginPath();
+  if (!video.srcObject) {
+    drawRecordedFrame(result.landmarks[0], now);
+    return;
+  }
 
-        for (const point of palmTrail) {
-          const px = point.x * overlay.width;
-          const py = point.y * overlay.height;
+  const hands = result.landmarks;
+  const handedness = result.handedness ?? result.handednesses ?? [];
+  const labels = handedness.map(hand => hand[0]?.categoryName);
+  const books = gesture.update(hands, labels, width, height, now);
 
-          if (point.startsSegment) {
-            pen.moveTo(px, py);
-          } else {
-            pen.lineTo(px, py);
-          }
-        }
+  if (books.length > 0) {
+    setStatus(
+      books.map(({ spell }) => `${spell.title} · Rank ${spell.rank}`).join(" / ")
+    );
+  } else if (gesture.openHands > 0) {
+    setStatus("Open palm detected. Hold it there…");
+  } else if (hands.length > 0) {
+    setStatus("Hand detected. Extend at least three fingers.");
+  } else {
+    setStatus("No hand detected. Bring your palm into view.");
+  }
 
-        pen.strokeStyle = "#a855f7";
-        pen.lineWidth = overlay.width * 0.007;
-        pen.lineCap = "round";
-        pen.lineJoin = "round";
-        pen.stroke();
-      }
+  const bookSize = Math.min(
+    width * (books.length > 1 ? 0.30 : 0.42),
+    height * 0.47
+  );
 
-      video.addEventListener("loadedmetadata", () => {
-        overlay.width = video.videoWidth;
-        overlay.height = video.videoHeight;
-      });
+  for (const book of books) {
+    drawPalmGrimoire(pen, book, bookSize, now);
+  }
+}
 
-      let lastDetectionTime = -Infinity;
-      function drawHandFrame() {
-        video.requestVideoFrameCallback(drawHandFrame);
-        if (video.readyState < 2) return;
-
-        const now = performance.now();
-        if (now - lastDetectionTime < 33) return;
-        lastDetectionTime = now;
-
-        pen.clearRect(0, 0, overlay.width, overlay.height);
-
-        if (video.srcObject) {
-          const { landmarks } = handLandmarker.detectForVideo(video, now);
-          const [firstHand, secondHand] = landmarks;
-        
-          const message = landmarks.length === 0
-            ? "Raise one or both hands."
-            : secondHand
-              ? "Spread your hands apart to open the book."
-              : "Spread your thumb and index finger to open the book.";
-        
-          if (trialResult.textContent !== message) {
-            trialResult.textContent = message;
-          }
-        
-          if (!firstHand) return;
-        
-          const firstPalm = firstHand[9];
-          const secondPalm = secondHand ? secondHand[9] : firstPalm;
-          const width = overlay.width;
-          const height = overlay.height;
-        
-          const centerX = ((firstPalm.x + secondPalm.x) / 2) * width;
-          const centerY = ((firstPalm.y + secondPalm.y) / 2) * height;
-          const bookHeight = Math.min(width * 0.24, height * 0.34);
-        
-          const distance = (a, b) =>
-            Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
-        
-          const palmSize = Math.max(1, distance(firstHand[0], firstPalm));
-          const openingAmount = secondHand
-            ? (distance(firstPalm, secondPalm) / width - 0.15) / 0.3
-            : (distance(firstHand[4], firstHand[8]) / palmSize - 0.22) / 0.78;
-          const opening = Math.max(0, Math.min(1, openingAmount));
-        
-          drawHandMagic(pen, landmarks, width, height, opening, now);
-        
-          const reveal = Math.max(0, Math.min(1, (opening - 0.12) / 0.3));
-          if (reveal > 0) {
-            pen.save();
-            pen.globalAlpha = reveal;
-            drawGrimoire(
-              pen,
-              centerX,
-              centerY - (secondHand ? 0 : bookHeight * 0.6),
-              bookHeight * (0.75 + reveal * 0.25),
-              opening,
-              now,
-              Infinity
-            );
-            pen.restore();
-          }
-        
-          return;
-        }
-        pen.beginPath();
-        pen.ellipse(
-          overlay.width * 0.5,
-          overlay.height * 0.5,
-          overlay.width * 0.06,
-          overlay.height * 0.06,
-          0,
-          0,
-          Math.PI * 2
-        );
-        pen.strokeStyle = "#fbbf24";
-        pen.lineWidth = overlay.width * 0.006;
-        pen.stroke();
-
-        const result = handLandmarker.detectForVideo(video, now);
-        const hand = result.landmarks[0];
-        if (!hand) {
-          startNewSegment = true;
-          drawPalmTrail();
-          return;
-        }
-        const palmPoints = [hand[0], hand[5], hand[9], hand[13], hand[17]];
-        const x =
-          palmPoints.reduce((sum, point) => sum + point.x, 0) /
-          palmPoints.length;
-        const y =
-          palmPoints.reduce((sum, point) => sum + point.y, 0) /
-          palmPoints.length;
-        palmTrail.push({ x, y, startsSegment: startNewSegment });
-        startNewSegment = false;
-        drawPalmTrail();
-
-        const fingers = [
-          { joints: [1, 2, 3, 4], color: "#fbbf24" }, // Thumb
-          { joints: [5, 6, 7, 8], color: "#22d3ee" }, // Index
-          { joints: [9, 10, 11, 12], color: "#f472b6" }, // Middle
-          { joints: [13, 14, 15, 16], color: "#4ade80" }, // Ring
-          { joints: [17, 18, 19, 20], color: "#a855f7" }, // Pinky
-        ];
-
-        pen.lineWidth = overlay.width * 0.005;
-        pen.lineCap = "round";
-        pen.lineJoin = "round";
-
-        pen.strokeStyle = "#d8b4fe";
-        pen.beginPath();
-        pen.moveTo(hand[0].x * overlay.width, hand[0].y * overlay.height);
-
-        for (const joint of [1, 5, 9, 13, 17, 0]) {
-          pen.lineTo(
-            hand[joint].x * overlay.width,
-            hand[joint].y * overlay.height
-          );
-        }
-
-        pen.stroke();
-
-        for (const finger of fingers) {
-          const [base, ...joints] = finger.joints;
-
-          pen.beginPath();
-          pen.moveTo(
-            hand[base].x * overlay.width,
-            hand[base].y * overlay.height
-          );
-
-          for (const joint of joints) {
-            pen.lineTo(
-              hand[joint].x * overlay.width,
-              hand[joint].y * overlay.height
-            );
-          }
-
-          pen.strokeStyle = finger.color;
-          pen.stroke();
-
-          pen.save();
-          pen.shadowColor = finger.color;
-          pen.shadowBlur = overlay.width * 0.012;
-          pen.fillStyle = "#fff";
-
-          for (const joint of finger.joints) {
-            pen.beginPath();
-            pen.arc(
-              hand[joint].x * overlay.width,
-              hand[joint].y * overlay.height,
-              overlay.width * 0.005,
-              0,
-              Math.PI * 2
-            );
-            pen.fill();
-          }
-
-          pen.restore();
-        }
-        
-        const sealRadius = overlay.width * 0.045;
-
-pen.save();
-pen.translate(x * overlay.width, y * overlay.height);
-pen.rotate(now / 650);
-pen.lineWidth = Math.max(2, sealRadius * 0.06);
-pen.shadowBlur = sealRadius * 0.3;
-
-pen.strokeStyle = "#fbbf24";
-pen.shadowColor = "#fbbf24";
-pen.setLineDash([sealRadius * 0.28, sealRadius * 0.14]);
-pen.beginPath();
-pen.arc(0, 0, sealRadius, 0, Math.PI * 2);
-pen.stroke();
-
-pen.setLineDash([]);
-pen.strokeStyle = "#c084fc";
-pen.shadowColor = "#c084fc";
-pen.rotate(Math.PI / 4);
-pen.strokeRect(-sealRadius / 2, -sealRadius / 2, sealRadius, sealRadius);
-
-pen.restore(); 
-      }
-      video.requestVideoFrameCallback(drawHandFrame);
-
-
-      const trialResult = document.querySelector("#trialResult");
+video.addEventListener("loadedmetadata", () => {
+  overlay.width = video.videoWidth;
+  overlay.height = video.videoHeight;
+});
 
 input.addEventListener("change", () => {
-  trialResult.textContent = "";
+  const file = input.files[0];
+  if (!file) return;
+
+  stopCamera();
+  resetTrail();
+
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = URL.createObjectURL(file);
+  video.src = videoUrl;
+  setStatus("");
 });
 
 video.addEventListener("seeking", () => {
-  trialResult.textContent = "";
+  resetTrail();
+  setStatus("");
 });
 
 video.addEventListener("ended", async () => {
-  const finishedVideo = video.src;
-  trialResult.textContent = "Checking your attempt...";
+  if (!handLandmarker || video.srcObject) return;
+
+  const finishedAttempt = attempt;
+  setStatus("Checking your attempt…");
 
   try {
     const response = await fetch("/grimoire/check-target", {
@@ -288,53 +260,80 @@ video.addEventListener("ended", async () => {
     if (!response.ok) throw new Error("Target check failed");
 
     const { hit } = await response.json();
-    if (video.src !== finishedVideo || !video.ended) return;
-
-    trialResult.textContent = hit ? "Target reached!" : "Try again!";
+    if (attempt !== finishedAttempt || !video.ended) return;
+    setStatus(hit ? "Target reached!" : "Try again!");
   } catch {
-    if (video.src !== finishedVideo || !video.ended) return;
-    trialResult.textContent = "Could not check your attempt.";
+    if (attempt !== finishedAttempt || !video.ended) return;
+    setStatus("Could not check your attempt.");
   }
 });
 
-const cameraButton = document.querySelector("#cameraButton");
-
-function stopCamera() {
+newPlayerButton?.addEventListener("click", () => {
   if (!video.srcObject) return;
-
-  for (const track of video.srcObject.getTracks()) {
-    track.stop();
-  }
-
-  video.srcObject = null;
-  cameraButton.textContent = "Start camera";
-  resetTrail();
-}
-
-input.addEventListener("change", stopCamera, { capture: true });
+  gesture = new GrimoireGestures();
+  pen.clearRect(0, 0, overlay.width, overlay.height);
+  setStatus("Hold an open palm to meet your grimoire.");
+});
 
 cameraButton.addEventListener("click", async () => {
+  if (!handLandmarker) return;
+
   if (video.srcObject) {
     stopCamera();
     return;
   }
 
   cameraButton.disabled = true;
+  input.disabled = true;
 
   try {
-    video.srcObject = await navigator.mediaDevices.getUserMedia({
-      video: true,
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        width: { ideal: 480 },
+        height: { ideal: 360 },
+        frameRate: { ideal: 30 },
+      },
       audio: false,
     });
-    video.muted = true;
+
     resetTrail();
+    video.srcObject = stream;
+    video.muted = true;
     await video.play();
+
     cameraButton.textContent = "Stop camera";
-    trialResult.textContent = "";
+    setStatus("Hold one or both palms open.");
   } catch (error) {
     stopCamera();
-    trialResult.textContent = `Camera could not start (${error.name}).`;
+    setStatus(`Camera could not start (${error.name}).`);
+    console.error(error);
   } finally {
     cameraButton.disabled = false;
+    input.disabled = false;
   }
 });
+
+cameraButton.disabled = true;
+setStatus("Loading hand tracking…");
+
+try {
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
+  );
+
+  handLandmarker = await HandLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath:
+        "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+    },
+    runningMode: "VIDEO",
+    numHands: 2,
+  });
+
+  cameraButton.disabled = false;
+  setStatus("");
+  video.requestVideoFrameCallback(drawHandFrame);
+} catch (error) {
+  setStatus("Hand tracking could not load. Refresh to retry.");
+  console.error(error);
+}
