@@ -1,5 +1,6 @@
 import { GrimoireGestures } from "./grimoire-gestures.js";
 import { drawPalmGrimoire } from "./grimoire-book.js";
+import { showScreenSpell } from "./grimoire-screen.js";
 import {
   FilesetResolver,
   HandLandmarker,
@@ -15,6 +16,26 @@ const newPlayerButton = document.querySelector("#newPlayer");
 
 let handLandmarker;
 let gesture = new GrimoireGestures();
+
+let visibleBooks = [];
+
+window.addEventListener("keydown", event => {
+  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+  if (!video.srcObject || visibleBooks.length === 0) return;
+
+  event.preventDefault();
+
+  const book = visibleBooks[0];
+  const currentPage = book.page ?? 0;
+  const direction = event.key === "ArrowRight" ? 1 : -1;
+  const nextPage = Math.max(0, Math.min(2, currentPage + direction));
+
+  if (nextPage === currentPage) return;
+
+  book.previousPage = currentPage;
+  book.page = nextPage;
+  book.flippedAt = performance.now();
+});
 let videoUrl = null;
 let lastDetectionTime = -Infinity;
 let startNewSegment = true;
@@ -198,10 +219,11 @@ function drawHandFrame() {
   const handedness = result.handedness ?? result.handednesses ?? [];
   const labels = handedness.map(hand => hand[0]?.categoryName);
   const books = gesture.update(hands, labels, width, height, now);
+  visibleBooks = books;
 
   if (books.length > 0) {
     setStatus(
-      books.map(({ spell }) => `${spell.title} · Rank ${spell.rank}`).join(" / ")
+`${books.map(({ spell }) => spell.title).join(" / ")} · Hands: ${hands.length} · Page: ${(books[0].page ?? 0) + 1}/3`
     );
   } else if (gesture.openHands > 0) {
     setStatus("Open palm detected. Hold it there…");
@@ -218,6 +240,17 @@ function drawHandFrame() {
 
   for (const book of books) {
     drawPalmGrimoire(pen, book, bookSize, now);
+   
+      showScreenSpell(book, overlay);
+    
+    if (book.swipePosition) {
+      pen.save();
+      pen.fillStyle = "#00e5ff";
+      pen.beginPath();
+      pen.arc(book.swipePosition.x, book.swipePosition.y, 7, 0, Math.PI * 2);
+      pen.fill();
+      pen.restore();
+    }
   }
 }
 
