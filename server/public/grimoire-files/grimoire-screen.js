@@ -40,17 +40,17 @@ let rankTimer = 0;
 
 export function showScreenSpell(book, cameraCanvas) {
   const castAt = book.castAt;
-if (!Number.isFinite(castAt) || shown.get(book) === castAt) return;
+  if (!Number.isFinite(castAt) || shown.get(book) === castAt) return;
 
-const page = book.page ?? 0;
-shown.set(book, castAt);
+  const page = book.page ?? 0;
+  shown.set(book, castAt);
   cancelAnimationFrame(frame);
   clearTimeout(rankTimer);
 
   const { spell } = book;
   const camera = cameraCanvas.getBoundingClientRect();
-  const x = camera.left + book.x / cameraCanvas.width * camera.width;
-  const y = camera.top + book.y / cameraCanvas.height * camera.height;
+  const x = camera.left + (book.x / cameraCanvas.width) * camera.width;
+  const y = camera.top + (book.y / cameraCanvas.height) * camera.height;
   const color = spell.color ?? "#e2bbff";
 
   const title = document.createElement("div");
@@ -96,6 +96,33 @@ shown.set(book, castAt);
 
     pen.save();
     pen.translate(x, y);
+
+    // A soft halo expands from the palm across the browser window.
+    pen.save();
+
+    const glowRadius = 22 + reach * expansion;
+    const glow = pen.createRadialGradient(0, 0, 0, 0, 0, glowRadius);
+    glow.addColorStop(0, "#fff5ff");
+    glow.addColorStop(0.1, color);
+    glow.addColorStop(0.42, "#8c43ff");
+    glow.addColorStop(1, "transparent");
+
+    pen.globalAlpha = fade * 0.34;
+    pen.fillStyle = glow;
+    pen.beginPath();
+    pen.arc(0, 0, glowRadius, 0, Math.PI * 2);
+    pen.fill();
+
+    pen.globalAlpha = fade * 0.8;
+    pen.strokeStyle = "#f7e5ff";
+    pen.lineWidth = 2 + fade * 5;
+    pen.shadowColor = "#b274ff";
+    pen.shadowBlur = 20;
+    pen.beginPath();
+    pen.arc(0, 0, radius * 0.96, 0, Math.PI * 2);
+    pen.stroke();
+
+    pen.restore();
     pen.strokeStyle = color;
     pen.fillStyle = color;
     pen.shadowColor = color;
@@ -122,17 +149,52 @@ shown.set(book, castAt);
         pen.stroke();
       }
     } else {
-      pen.rotate(progress * 1.2);
+      const sealSize = Math.min(screenWidth, screenHeight) * 0.16;
+      const sealRadius = sealSize * (0.35 + expansion * 0.65);
+
+      // The flash starts at the palm.
+      pen.fillStyle = "#f8f1ff";
+      pen.shadowColor = "#b78cff";
+      pen.shadowBlur = 24;
+      pen.globalAlpha = fade * 0.85;
       pen.beginPath();
+      pen.arc(0, 0, 4 + fade * 13, 0, Math.PI * 2);
+      pen.fill();
 
+      // A silver ring expands across the screen.
+      pen.strokeStyle = "#e3d3ff";
+      pen.globalAlpha = fade * 0.72;
+      pen.lineWidth = 2 + fade * 4;
+      pen.beginPath();
+      pen.arc(0, 0, radius, 0, Math.PI * 2);
+      pen.stroke();
+
+      // A rotating seal surrounds the crescent.
+      pen.save();
+      pen.rotate(progress * 0.8);
+      pen.strokeStyle = "#bb8dff";
+      pen.lineWidth = 2;
+      pen.beginPath();
       for (let i = 0; i < 12; i++) {
-        const angle = i * Math.PI / 6;
-        const distance = radius * (i % 2 === 0 ? 0.85 : 0.38);
-        pen.lineTo(Math.cos(angle) * distance, Math.sin(angle) * distance);
-      }
+        const angle = (i * Math.PI) / 6;
+        const length = sealRadius * (i % 2 === 0 ? 1 : 0.78);
+        const px = Math.cos(angle) * length;
+        const py = Math.sin(angle) * length;
 
+        if (i === 0) pen.moveTo(px, py);
+        else pen.lineTo(px, py);
+      }
       pen.closePath();
       pen.stroke();
+      pen.restore();
+
+      const moon = sealRadius * 0.47;
+      pen.fillStyle = "#f8f1ff";
+      pen.beginPath();
+      pen.arc(0, 0, moon, 0.7, Math.PI * 2 - 0.7);
+      pen.quadraticCurveTo(-moon * 0.7, 0, moon * 0.76, moon * 0.64);
+      pen.closePath();
+      pen.fill();
     }
 
     pen.restore();
