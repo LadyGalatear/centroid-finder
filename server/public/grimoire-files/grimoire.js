@@ -35,6 +35,33 @@ const fingers = [
 const cameraStage = video.closest(".camera-stage, .grimoire-camera-stage");
 cameraStage.classList.add("grimoire-camera-stage");
 
+
+const rankBadge = document.createElement("div");
+rankBadge.className = "grimoire-rank-badge";
+rankBadge.hidden = true;
+
+const rankLetter = document.createElement("strong");
+const rankLabel = document.createElement("span");
+rankLabel.textContent = "RANK";
+
+rankBadge.append(rankLetter, rankLabel);
+cameraStage.append(rankBadge);
+
+function updateRankBadge(book) {
+  const rank = book?.spell?.rank;
+  rankBadge.hidden = !rank;
+  if (!rank) return;
+
+  if (rankLetter.textContent !== String(rank)) {
+    rankLetter.textContent = rank;
+  }
+
+  const color = book.spell.color ?? "#ba9cff";
+  if (rankBadge.style.getPropertyValue("--rank-color") !== color) {
+    rankBadge.style.setProperty("--rank-color", color);
+  }
+}
+
 const skillPanel = document.createElement("aside");
 skillPanel.className = "grimoire-skill-panel";
 skillPanel.hidden = true;
@@ -43,6 +70,7 @@ skillPanel.setAttribute("aria-live", "polite");
 const skillLayout = document.createElement("div");
 skillLayout.className = "grimoire-skill-layout";
 cameraStage.before(skillLayout);
+skillLayout.append(cameraStage, skillPanel);
 const gestureHint = document.createElement("p");
 gestureHint.id = "gestureHint";
 gestureHint.lang = "en";
@@ -77,6 +105,10 @@ let shownBook;
 let shownPage;
 
 function showBookSkills(book) {
+
+    updateRankBadge(book);
+  
+    
   if (!book) {
     skillPanel.hidden = true;
     shownBook = undefined;
@@ -179,7 +211,6 @@ function resetTrail() {
   visibleBooks = [];
   showBookSkills();
   updateGestureHint();
-
   palmTrail.length = 0;
   startNewSegment = true;
   lastDetectionTime = -Infinity;
@@ -368,13 +399,11 @@ function drawHandFrame() {
   showBookSkills(books[0]);
   updateGestureHint(books[0]);
   for (const book of books) {
-    if (!drawEditionCover(pen, book, bookSize, now)) {
-      if (book.closed) {
-        drawEditionCover(pen, book, bookSize, now);
-      } else if (!drawEditionCover(pen, book, bookSize, now)) {
-        drawPalmGrimoire(pen, book, bookSize, now);
-      }
+    const coverOnly = drawEditionCover(pen, book, bookSize, now);
+    if (!coverOnly && !book.closed) {
+      drawPalmGrimoire(pen, book, bookSize, now);
     }
+
     showScreenSpell(book, overlay);
 
     if (book.swipePosition) {
