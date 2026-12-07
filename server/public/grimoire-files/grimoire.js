@@ -43,8 +43,36 @@ skillPanel.setAttribute("aria-live", "polite");
 const skillLayout = document.createElement("div");
 skillLayout.className = "grimoire-skill-layout";
 cameraStage.before(skillLayout);
-skillLayout.append(cameraStage, skillPanel);
+const gestureHint = document.createElement("p");
+gestureHint.id = "gestureHint";
+gestureHint.lang = "en";
+gestureHint.dir = "ltr";
+gestureHint.setAttribute("role", "status");
+gestureHint.hidden = true;
+skillLayout.after(gestureHint);
 
+function updateGestureHint(book) {
+  gestureHint.hidden = !video.srcObject;
+  if (gestureHint.hidden) return;
+
+  let message = "Open your palm to summon your grimoire.";
+  let pose = "palm";
+
+  if (book?.missingSince != null) {
+    message = "Bring your hand back before the grimoire disappears.";
+  } else if (book?.closed) {
+    message = "Open your palm to reopen the grimoire.";
+  } else if (book) {
+    message = "Make a fist to close the grimoire.";
+    pose = "fist";
+  }
+
+  gestureHint.dataset.pose = pose;
+
+  if (gestureHint.textContent !== message) {
+    gestureHint.textContent = message;
+  }
+}
 let shownBook;
 let shownPage;
 
@@ -150,6 +178,7 @@ function resetTrail() {
   gesture = new GrimoireGestures();
   visibleBooks = [];
   showBookSkills();
+  updateGestureHint();
 
   palmTrail.length = 0;
   startNewSegment = true;
@@ -337,7 +366,7 @@ function drawHandFrame() {
   );
 
   showBookSkills(books[0]);
-
+  updateGestureHint(books[0]);
   for (const book of books) {
     if (!drawEditionCover(pen, book, bookSize, now)) {
       if (book.closed) {

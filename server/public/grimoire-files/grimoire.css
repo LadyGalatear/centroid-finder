@@ -596,3 +596,32 @@ body > br,
   --book-mark: "⬡";
   --runes: repeating-linear-gradient(0deg, #d3e2ef11 0 1px, transparent 1px 10px);
 }
+
+
+
+#gestureHint:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1rem auto 0;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #1d142b;
+  color: #fff0ce;
+  font-weight: 650;
+  text-align: left;
+}
+
+#gestureHint::before {
+  content: "";
+  flex: 0 0 64px;
+  height: 64px;
+  background: url("./grimoire-hand-gestures.png") left center / 200% 100% no-repeat;
+}
+
+#gestureHint[data-pose="fist"]::before {
+  background-position: right center;
+}
