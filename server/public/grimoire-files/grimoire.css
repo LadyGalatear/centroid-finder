@@ -2,7 +2,6 @@
   color-scheme: dark;
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 18px;
-
   --text: #faf2ff;
   --muted: #d4c6e4;
   --gold: #f6d692;
@@ -21,7 +20,7 @@ html {
 body {
   position: relative;
   isolation: isolate;
-  width: min(100% - 2rem, 1040px);
+  width: min(calc(100% - 2rem), 1040px);
   min-height: 100vh;
   margin: 0 auto;
   padding: clamp(2.5rem, 7vw, 5.5rem) 0 3rem;
@@ -29,7 +28,6 @@ body {
   text-align: center;
 }
 
-/* Night sky and small constellations. */
 body::before {
   content: "";
   position: fixed;
@@ -48,7 +46,6 @@ body::before {
     linear-gradient(155deg, #171023, #0c0914 72%);
 }
 
-/* An orbit pattern behind the camera. */
 body::after {
   content: "";
   position: fixed;
@@ -132,7 +129,8 @@ button:disabled {
 }
 
 button:focus-visible,
-input[type="file"]:focus-visible {
+input[type="file"]:focus-visible,
+.game-help summary:focus-visible {
   outline: 2px solid #e1aeff;
   outline-offset: 4px;
 }
@@ -161,13 +159,17 @@ input[type="file"]::file-selector-button {
 }
 
 #trialResult:empty,
-body > br {
+body > br,
+.grimoire-skill-panel[hidden] {
   display: none;
 }
 
-.camera-stage {
+/* Camera and hand overlay */
+.camera-stage,
+.grimoire-camera-stage {
   position: relative;
-  width: min(130%, 1060px);
+  width: min(100%, 1060px);
+  min-width: 0;
   margin: 1.25rem auto 0;
   overflow: hidden;
   border: 1px solid #dcb884ab;
@@ -179,10 +181,12 @@ body > br {
     0 22px 70px #0009;
 }
 
-.camera-stage video {
+.camera-stage video,
+.grimoire-camera-stage video {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: inherit;
 }
 
 #handOverlay {
@@ -191,7 +195,228 @@ body > br {
   display: block;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   pointer-events: none;
+}
+
+/* Skill card */
+.grimoire-skill-panel {
+  position: relative;
+  min-width: 0;
+  align-self: start;
+  margin: 1.25rem 0 0;
+  padding: clamp(18px, 2.5vw, 26px);
+  border: 2px solid #c9eaff;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 15%, #182f66, #07132f 78%);
+  color: #edf5ff;
+  box-shadow:
+    inset 0 0 18px #5ea8ff55,
+    0 0 8px #b4ddff,
+    0 0 25px #477eff66;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.grimoire-skill-panel::before,
+.grimoire-skill-panel::after {
+  content: "❧";
+  position: absolute;
+  color: #c9eaff;
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.grimoire-skill-panel::before {
+  top: 6px;
+  left: 7px;
+  transform: rotate(-45deg);
+}
+
+.grimoire-skill-panel::after {
+  right: 7px;
+  bottom: 6px;
+  transform: rotate(135deg);
+}
+
+.grimoire-skill-panel small {
+  position: relative;
+  display: block;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #9dc7ff88;
+  color: #d0e8ff;
+  font: 700 14px ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.grimoire-skill-panel small::after {
+  content: "✦";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  padding: 0 7px;
+  transform: translate(-50%, 50%);
+  background: #142653;
+  color: #fff1cc;
+  text-shadow: 0 0 9px #c1dfff;
+}
+
+.grimoire-skill-panel h2 {
+  margin: 22px 0 12px;
+  color: #fff5dc;
+  font: 700 clamp(32px, 4vw, 50px) / 1.05 Georgia, serif;
+  text-shadow: 0 0 13px #b7dbff88;
+}
+
+.grimoire-skill-panel p,
+.grimoire-skill-panel label {
+  color: #edf5ff;
+  font: italic 400 20px / 1.45 Georgia, serif;
+}
+
+.grimoire-skill-panel p {
+  margin: 0 0 16px;
+}
+
+.grimoire-skill-panel label {
+  display: block;
+  margin-top: 12px;
+}
+
+.grimoire-skill-panel progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 15px;
+  margin-top: 7px;
+  overflow: hidden;
+  border: 1px solid #8bb8f57a;
+  border-radius: 999px;
+  background: #0b1c42;
+}
+
+.grimoire-skill-panel progress::-webkit-progress-bar {
+  background: #0b1c42;
+}
+
+.grimoire-skill-panel progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5f9df4, #a8efff);
+}
+
+.grimoire-skill-panel progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5f9df4, #a8efff);
+}
+
+/* Hint button and instructions */
+.game-help {
+  position: relative;
+  display: inline-block;
+  margin: 0.2rem;
+  vertical-align: middle;
+}
+
+.game-help summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.65rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.75rem;
+  background: #241835;
+  color: var(--text);
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+
+.game-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.hint-star {
+  color: #ffe087;
+  font-size: 1.45rem;
+  line-height: 1;
+  text-shadow: 0 0 10px #ffd36a88;
+}
+
+.game-help[open] summary {
+  background: var(--gold);
+  color: #241835;
+}
+
+.game-help[open] .hint-star {
+  color: #62400c;
+  text-shadow: none;
+}
+
+.game-help-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.6rem);
+  left: 50%;
+  width: min(18rem, calc(100vw - 2rem));
+  padding: 1rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--gold);
+  border-radius: 4px 18px;
+  background: #1d142b;
+  color: var(--text);
+  box-shadow: 0 12px 30px #0008;
+  text-align: left;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.game-help-panel h2 {
+  margin: 0 0 0.5rem;
+  color: #fff0ce;
+  font: 700 1.2rem Georgia, serif;
+}
+
+.game-help-panel ol {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.game-help-panel li + li {
+  margin-top: 0.35rem;
+}
+
+.game-help-panel p {
+  margin-bottom: 0;
+}
+
+@media (min-width: 900px) {
+  body:has(.grimoire-skill-panel:not([hidden])) {
+    width: min(calc(100% - 2rem), 1400px);
+  }
+
+  .grimoire-skill-layout:has(> .grimoire-skill-panel:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(290px, 27vw, 360px);
+    gap: 20px;
+    align-items: start;
+  }
+}
+
+@media (max-width: 600px) {
+  .game-help[open] {
+    display: block;
+    width: fit-content;
+    margin: 0.6rem auto;
+  }
+
+  .game-help-panel {
+    position: static;
+    margin-top: 0.6rem;
+    transform: none;
+  }
 }
 
 @media (max-width: 520px) {
@@ -204,51 +429,41 @@ body > br {
     margin: 0.6rem auto 0;
   }
 
-  .camera-stage {
+  .camera-stage,
+  .grimoire-camera-stage {
     border-radius: 0.8rem;
   }
-  .grimoire-skill-panel[hidden] {
-    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grimoire-skill-panel > * {
+    animation: skill-card-pop 260ms ease-out both;
   }
-  
-  .grimoire-skill-panel {
-    box-sizing: border-box;
-    align-self: start;
-    padding: 18px;
-    border: 1px solid var(--skill-color);
-    border-radius: 14px;
-    background: #151324;
-    color: #f5efff;
-    box-shadow: 0 0 22px #a677ff33;
-  }
-  
-  .grimoire-skill-panel h2 {
-    margin: 6px 0;
-  }
-  
-  .grimoire-skill-panel small {
-    color: var(--skill-color);
-  }
-  
-  .grimoire-skill-panel label {
-    display: block;
-    margin-top: 12px;
-  }
-  
+
   .grimoire-skill-panel progress {
-    display: block;
-    width: 100%;
-    height: 8px;
-    margin-top: 5px;
-    accent-color: var(--skill-color);
+    transform-origin: left;
+    animation: skill-meter-fill 420ms ease-out both;
   }
-  
-  @media (min-width: 900px) {
-    .grimoire-skill-layout:has(> .grimoire-skill-panel:not([hidden])) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 240px;
-      gap: 16px;
-      align-items: start;
-    }
+}
+
+@keyframes skill-card-pop {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes skill-meter-fill {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
   }
 }
