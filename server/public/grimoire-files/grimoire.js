@@ -195,6 +195,81 @@ function drawRecordedFrame(hand, now) {
   pen.restore();
 }
 
+const skillPanel = document.createElement("aside");
+skillPanel.className = "grimoire-skill-panel";
+skillPanel.hidden = true;
+skillPanel.setAttribute("aria-live", "polite");
+
+let shownBook;
+let shownPage;
+
+function showBookSkills(book) {
+  if (!book) {
+    skillPanel.hidden = true;
+    shownBook = undefined;
+    shownPage = undefined;
+    return;
+  }
+
+  if (!skillPanel.isConnected) {
+    const video = document.querySelector("video");
+    if (!video) return;
+
+    // Keep the camera and its overlay together.
+    const camera = video.parentElement;
+    camera.classList.add("grimoire-camera-stage");
+    camera.after(skillPanel);
+    camera.parentElement.classList.add("grimoire-skill-layout");
+  }
+
+  if (shownBook === book && shownPage === book.page) return;
+  shownBook = book;
+  shownPage = book.page;
+
+  const spell = book.spell;
+  const element = spell.attribute;
+  const pages = [
+    ["Book Profile", spell.title, `${element} · Rank ${spell.rank}`, [
+      ["Mastery", 60],
+    ]],
+    ["Attack Skill", `${element} Strike`, "Energy cost · 30 MP", [
+      ["Power", 85],
+      ["Control", 65],
+    ]],
+    ["Defense Skill", `${element} Guard`, "Duration · 8 seconds", [
+      ["Defense", 75],
+      ["Control", 80],
+    ]],
+  ];
+
+  const [label, title, details, stats] = pages[book.page] ?? pages[0];
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+
+  const caption = document.createElement("small");
+  caption.textContent = `${label} · ${(book.page ?? 0) + 1}/${pages.length}`;
+
+  const description = document.createElement("p");
+  description.textContent = details;
+
+  skillPanel.replaceChildren(caption, heading, description);
+  skillPanel.style.setProperty("--skill-color", spell.color ?? "#ba9cff");
+
+  for (const [name, value] of stats) {
+    const row = document.createElement("label");
+    row.textContent = `${name} · ${value}/100`;
+
+    const bar = document.createElement("progress");
+    bar.max = 100;
+    bar.value = value;
+
+    row.append(bar);
+    skillPanel.append(row);
+  }
+
+  skillPanel.hidden = false;
+}
+
 function drawHandFrame() {
   video.requestVideoFrameCallback(drawHandFrame);
 
@@ -238,6 +313,7 @@ function drawHandFrame() {
     height * 0.47
   );
 
+  showBookSkills(books[0]);
   for (const book of books) {
     drawPalmGrimoire(pen, book, bookSize, now);
    
