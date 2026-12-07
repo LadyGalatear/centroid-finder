@@ -16,10 +16,110 @@ const newPlayerButton = document.querySelector("#newPlayer");
 
 let handLandmarker;
 let gesture = new GrimoireGestures();
-
 let visibleBooks = [];
+let videoUrl = null;
+let lastDetectionTime = -Infinity;
+let startNewSegment = true;
+let attempt = 0;
 
-window.addEventListener("keydown", event => {
+const palmTrail = [];
+const fingers = [
+  { joints: [1, 2, 3, 4], color: "#fbbf24" },
+  { joints: [5, 6, 7, 8], color: "#22d3ee" },
+  { joints: [9, 10, 11, 12], color: "#f472b6" },
+  { joints: [13, 14, 15, 16], color: "#4ade80" },
+  { joints: [17, 18, 19, 20], color: "#a855f7" },
+];
+
+const cameraStage = video.closest(".camera-stage, .grimoire-camera-stage");
+cameraStage.classList.add("grimoire-camera-stage");
+
+const skillPanel = document.createElement("aside");
+skillPanel.className = "grimoire-skill-panel";
+skillPanel.hidden = true;
+skillPanel.setAttribute("aria-live", "polite");
+
+const skillLayout = document.createElement("div");
+skillLayout.className = "grimoire-skill-layout";
+cameraStage.before(skillLayout);
+skillLayout.append(cameraStage, skillPanel);
+
+let shownBook;
+let shownPage;
+
+function showBookSkills(book) {
+  if (!book) {
+    skillPanel.hidden = true;
+    shownBook = undefined;
+    shownPage = undefined;
+    return;
+  }
+
+  const page = book.page ?? 0;
+  if (shownBook === book && shownPage === page) return;
+
+  shownBook = book;
+  shownPage = page;
+
+  const spell = book.spell;
+  const element = spell.attribute;
+  const pages = [
+    [
+      "Book Profile",
+      spell.title,
+      `${element} · Rank ${spell.rank}`,
+      [["Mastery", 60]],
+    ],
+    [
+      "Attack Skill",
+      `${element} Strike`,
+      "Energy cost · 30 MP",
+      [
+        ["Power", 85],
+        ["Control", 65],
+      ],
+    ],
+    [
+      "Defense Skill",
+      `${element} Guard`,
+      "Duration · 8 seconds",
+      [
+        ["Defense", 75],
+        ["Control", 80],
+      ],
+    ],
+  ];
+
+  const [label, title, details, stats] = pages[page] ?? pages[0];
+
+  const caption = document.createElement("small");
+  caption.textContent = `${label} · ${page + 1}/${pages.length}`;
+
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+
+  const description = document.createElement("p");
+  description.textContent = details;
+
+  skillPanel.replaceChildren(caption, heading, description);
+  skillPanel.style.setProperty("--skill-color", spell.color ?? "#ba9cff");
+
+  for (const [name, value] of stats) {
+    const row = document.createElement("label");
+    row.textContent = `${name} · ${value}/100`;
+
+    const bar = document.createElement("progress");
+    bar.max = 100;
+    bar.value = value;
+
+    row.append(bar);
+    skillPanel.append(row);
+  }
+
+  skillPanel.hidden = false;
+}
+
+window.addEventListener("keydown", (event) => {
   if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
   if (!video.srcObject || visibleBooks.length === 0) return;
 
@@ -36,19 +136,6 @@ window.addEventListener("keydown", event => {
   book.page = nextPage;
   book.flippedAt = performance.now();
 });
-let videoUrl = null;
-let lastDetectionTime = -Infinity;
-let startNewSegment = true;
-let attempt = 0;
-
-const palmTrail = [];
-const fingers = [
-  { joints: [1, 2, 3, 4], color: "#fbbf24" },
-  { joints: [5, 6, 7, 8], color: "#22d3ee" },
-  { joints: [9, 10, 11, 12], color: "#f472b6" },
-  { joints: [13, 14, 15, 16], color: "#4ade80" },
-  { joints: [17, 18, 19, 20], color: "#a855f7" },
-];
 
 function setStatus(message) {
   if (trialResult.textContent !== message) {
@@ -59,6 +146,9 @@ function setStatus(message) {
 function resetTrail() {
   attempt += 1;
   gesture = new GrimoireGestures();
+  visibleBooks = [];
+  showBookSkills();
+
   palmTrail.length = 0;
   startNewSegment = true;
   lastDetectionTime = -Infinity;
@@ -70,6 +160,7 @@ function stopCamera() {
   if (!stream) return;
 
   video.pause();
+
   for (const track of stream.getTracks()) {
     track.stop();
   }
@@ -125,9 +216,13 @@ function drawRecordedFrame(hand, now) {
 
   pen.beginPath();
   pen.ellipse(
-    width * 0.5, height * 0.5,
-    width * 0.06, height * 0.06,
-    0, 0, Math.PI * 2
+    width * 0.5,
+    height * 0.5,
+    width * 0.06,
+    height * 0.06,
+    0,
+    0,
+    Math.PI * 2
   );
   pen.strokeStyle = "#fbbf24";
   pen.lineWidth = width * 0.006;
@@ -139,7 +234,7 @@ function drawRecordedFrame(hand, now) {
     return;
   }
 
-  const palm = [0, 5, 9, 13, 17].map(joint => hand[joint]);
+  const palm = [0, 5, 9, 13, 17].map((joint) => hand[joint]);
   const x = palm.reduce((sum, point) => sum + point.x, 0) / palm.length;
   const y = palm.reduce((sum, point) => sum + point.y, 0) / palm.length;
 
@@ -195,81 +290,6 @@ function drawRecordedFrame(hand, now) {
   pen.restore();
 }
 
-const skillPanel = document.createElement("aside");
-skillPanel.className = "grimoire-skill-panel";
-skillPanel.hidden = true;
-skillPanel.setAttribute("aria-live", "polite");
-
-let shownBook;
-let shownPage;
-
-function showBookSkills(book) {
-  if (!book) {
-    skillPanel.hidden = true;
-    shownBook = undefined;
-    shownPage = undefined;
-    return;
-  }
-
-  if (!skillPanel.isConnected) {
-    const video = document.querySelector("video");
-    if (!video) return;
-
-    // Keep the camera and its overlay together.
-    const camera = video.parentElement;
-    camera.classList.add("grimoire-camera-stage");
-    camera.after(skillPanel);
-    camera.parentElement.classList.add("grimoire-skill-layout");
-  }
-
-  if (shownBook === book && shownPage === book.page) return;
-  shownBook = book;
-  shownPage = book.page;
-
-  const spell = book.spell;
-  const element = spell.attribute;
-  const pages = [
-    ["Book Profile", spell.title, `${element} · Rank ${spell.rank}`, [
-      ["Mastery", 60],
-    ]],
-    ["Attack Skill", `${element} Strike`, "Energy cost · 30 MP", [
-      ["Power", 85],
-      ["Control", 65],
-    ]],
-    ["Defense Skill", `${element} Guard`, "Duration · 8 seconds", [
-      ["Defense", 75],
-      ["Control", 80],
-    ]],
-  ];
-
-  const [label, title, details, stats] = pages[book.page] ?? pages[0];
-  const heading = document.createElement("h2");
-  heading.textContent = title;
-
-  const caption = document.createElement("small");
-  caption.textContent = `${label} · ${(book.page ?? 0) + 1}/${pages.length}`;
-
-  const description = document.createElement("p");
-  description.textContent = details;
-
-  skillPanel.replaceChildren(caption, heading, description);
-  skillPanel.style.setProperty("--skill-color", spell.color ?? "#ba9cff");
-
-  for (const [name, value] of stats) {
-    const row = document.createElement("label");
-    row.textContent = `${name} · ${value}/100`;
-
-    const bar = document.createElement("progress");
-    bar.max = 100;
-    bar.value = value;
-
-    row.append(bar);
-    skillPanel.append(row);
-  }
-
-  skillPanel.hidden = false;
-}
-
 function drawHandFrame() {
   video.requestVideoFrameCallback(drawHandFrame);
 
@@ -292,13 +312,14 @@ function drawHandFrame() {
 
   const hands = result.landmarks;
   const handedness = result.handedness ?? result.handednesses ?? [];
-  const labels = handedness.map(hand => hand[0]?.categoryName);
+  const labels = handedness.map((hand) => hand[0]?.categoryName);
   const books = gesture.update(hands, labels, width, height, now);
   visibleBooks = books;
 
   if (books.length > 0) {
+    const titles = books.map(({ spell }) => spell.title).join(" / ");
     setStatus(
-`${books.map(({ spell }) => spell.title).join(" / ")} · Hands: ${hands.length} · Page: ${(books[0].page ?? 0) + 1}/3`
+      `${titles} · Hands: ${hands.length} · Page: ${(books[0].page ?? 0) + 1}/3`
     );
   } else if (gesture.openHands > 0) {
     setStatus("Open palm detected. Hold it there…");
@@ -309,16 +330,16 @@ function drawHandFrame() {
   }
 
   const bookSize = Math.min(
-    width * (books.length > 1 ? 0.30 : 0.42),
+    width * (books.length > 1 ? 0.3 : 0.42),
     height * 0.47
   );
 
   showBookSkills(books[0]);
+
   for (const book of books) {
     drawPalmGrimoire(pen, book, bookSize, now);
-   
-      showScreenSpell(book, overlay);
-    
+    showScreenSpell(book, overlay);
+
     if (book.swipePosition) {
       pen.save();
       pen.fillStyle = "#00e5ff";
@@ -379,8 +400,8 @@ video.addEventListener("ended", async () => {
 
 newPlayerButton?.addEventListener("click", () => {
   if (!video.srcObject) return;
-  gesture = new GrimoireGestures();
-  pen.clearRect(0, 0, overlay.width, overlay.height);
+
+  resetTrail();
   setStatus("Hold an open palm to meet your grimoire.");
 });
 
