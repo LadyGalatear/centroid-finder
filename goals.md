@@ -34,4 +34,6 @@ Honestly, I just want to see if watching all that anime has finally taught me ho
 
 ## Project Update
 
-I changed some parts of my original idea as I worked on the project. My new goal was to let players use the live webcam to summon a spellbook with an open palm. I added a skill panel that shows different information for each page, and I kept the recorded video target challenge as a separate mode. Turning the pages with the other hand is a feature I’m still testing.
+- I changed some parts of my original idea as I worked on the project. My new goal was to let players use the live webcam to summon a spellbook with an open palm. I added a skill panel that shows different information for each page, and I kept the recorded video target challenge as a separate mode. Turning the pages with the other hand is a feature I’m still testing.
+
+- I ended up adding ten spellbooks, each with its own cover and matching skill panel. You can make a fist to close your book, then open your hand to pick up where you left off. I also added little hand illustrations so players can see which gesture to try next
