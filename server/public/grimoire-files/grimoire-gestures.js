@@ -163,17 +163,21 @@ export class GrimoireGestures {
         (hand[4].x - hand[8].x) * width,
         (hand[4].y - hand[8].y) * height
       );
-      
+
       visibleHands.set(key, {
         x,
         y,
         pinchRatio: palmSize >= 5 ? pinchGap / palmSize : Infinity,
         tip: { x: hand[8].x * width, y: hand[8].y * height },
-        tilt: Math.abs((hand[12].x - hand[0].x) * width) /
-          Math.max(1, Math.hypot(
-            (hand[12].x - hand[0].x) * width,
-            (hand[12].y - hand[0].y) * height
-          )),
+        tilt:
+          Math.abs((hand[12].x - hand[0].x) * width) /
+          Math.max(
+            1,
+            Math.hypot(
+              (hand[12].x - hand[0].x) * width,
+              (hand[12].y - hand[0].y) * height
+            )
+          ),
       });
 
       let state = this.hands.get(key);
@@ -264,37 +268,50 @@ export class GrimoireGestures {
           ([key]) => key !== this.holderKey
         )
       : undefined;
-      if (!swipeHand) {
-        this.swipeHandKey = null;
-        book.pinchReady = false;
-        book.swipePosition = null;
-        book.magicTip = null;
-        return [book];
-      }
-  
-      const [key, position] = swipeHand;
-  
-      if (this.swipeHandKey !== key) {
-        this.swipeHandKey = key;
-        book.pinchReady = false;
-      }
-  
-      book.swipePosition = position.tip;
-      book.magicTip = position.tip;
-  
-      if (position.pinchRatio > 0.50) {
-        book.pinchReady = true;
-      }
-  
-      if (book.pinchReady && position.pinchRatio < 0.35) {
-        book.pinchReady = false;
-        book.previousPage = book.page;
-        book.page = (book.page + 1) % 3;
-        book.flippedAt = now;
-        book.castAt = now;
-      }
-  
+    if (!swipeHand) {
+      this.swipeHandKey = null;
+      book.swipeSamples = [];
+      book.swipePosition = null;
+      book.magicTip = null;
       return [book];
-    
+    }
+
+    const [key, position] = swipeHand;
+    const tip = position.tip;
+
+    if (this.swipeHandKey !== key) {
+      this.swipeHandKey = key;
+      book.swipeSamples = [];
+    }
+
+    book.swipePosition = tip;
+    book.magicTip = tip;
+
+    if (now - book.flippedAt < FLIP_COOLDOWN_MS) {
+      return [book];
+    }
+
+    const samples = (book.swipeSamples ?? []).filter(
+      (point) => now - point.time <= 600
+    );
+
+    const movedSideways = samples.some((point) => {
+      const dx = Math.abs(tip.x - point.x);
+      const dy = Math.abs(tip.y - point.y);
+      return dx >= width * 0.025 && dx >= dy * 0.6;
+    });
+
+    if (movedSideways) {
+      book.previousPage = book.page;
+      book.page = (book.page + 1) % PAGE_COUNT;
+      book.flippedAt = now;
+      book.castAt = now;
+      book.swipeSamples = [];
+    } else {
+      samples.push({ ...tip, time: now });
+      book.swipeSamples = samples;
+    }
+
+    return [book];
   }
 }
