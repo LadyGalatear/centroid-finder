@@ -155,7 +155,21 @@ export class GrimoireGestures {
       const y = ((hand[0].y + hand[5].y + hand[17].y) * height) / 3;
       const open = countExtendedFingers(hand, width, height) >= 3;
 
-      visibleHands.set(key, { x, y });
+      const palmSize = Math.hypot(
+        (hand[0].x - hand[9].x) * width,
+        (hand[0].y - hand[9].y) * height
+      );
+      const pinchGap = Math.hypot(
+        (hand[4].x - hand[8].x) * width,
+        (hand[4].y - hand[8].y) * height
+      );
+      
+      visibleHands.set(key, {
+        x,
+        y,
+        pinchRatio: palmSize >= 5 ? pinchGap / palmSize : Infinity,
+        tip: { x: hand[8].x * width, y: hand[8].y * height },
+      });
 
       let state = this.hands.get(key);
       if (!state) {
@@ -245,56 +259,37 @@ export class GrimoireGestures {
           ([key]) => key !== this.holderKey
         )
       : undefined;
-
-    if (!swipeHand) {
-      this.swipeHandKey = null;
-      book.swipeStart = null;
-      book.swipePosition = null;
-      book.isPinching = false;
-      return [book];
-    }
-
-    const [key, position] = swipeHand;
-    const castingIndex = hands.findIndex((_, index) => {
-      const label = labels[index];
-      const uniqueLabel =
-        label && labels.indexOf(label) === labels.lastIndexOf(label);
-      return (uniqueLabel ? label : index) === key;
-    });
-
-    const castingHand = hands[castingIndex];
-
-    if (castingHand) {
-      const distance = (a, b) =>
-        Math.hypot(
-          (castingHand[a].x - castingHand[b].x) * width,
-          (castingHand[a].y - castingHand[b].y) * height
-        );
-
-      const palmSize = Math.max(1, distance(0, 9));
-      const gap = distance(4, 8) / palmSize;
-
-      if (gap < 0.3 && !book.isPinching) {
-        book.isPinching = true;
-        book.castAt = now;
-      }
-
-      if (book.isPinching) {
-        book.swipeStart = null;
-        book.swipeSamples = [];
-
-        if (gap > 0.48) book.isPinching = false;
+      if (!swipeHand) {
+        this.swipeHandKey = null;
+        book.pinchReady = false;
+        book.swipePosition = null;
+        book.magicTip = null;
         return [book];
       }
-    }
-    book.swipePosition = position;
-    if (this.swipeHandKey !== key || !book.swipeStart) {
-      this.swipeHandKey = key;
-      book.swipeStart = { x: position.x, y: position.y, time: now };
-    } else {
-      updatePageSwipe(book, position.x, position.y, width, height, now);
-    }
-
-    return [book];
+  
+      const [key, position] = swipeHand;
+  
+      if (this.swipeHandKey !== key) {
+        this.swipeHandKey = key;
+        book.pinchReady = false;
+      }
+  
+      book.swipePosition = position.tip;
+      book.magicTip = position.tip;
+  
+      if (position.pinchRatio > 0.50) {
+        book.pinchReady = true;
+      }
+  
+      if (book.pinchReady && position.pinchRatio < 0.35) {
+        book.pinchReady = false;
+        book.previousPage = book.page;
+        book.page = (book.page + 1) % 3;
+        book.flippedAt = now;
+        book.castAt = now;
+      }
+  
+      return [book];
+    
   }
 }
