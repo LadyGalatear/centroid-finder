@@ -169,6 +169,11 @@ export class GrimoireGestures {
         y,
         pinchRatio: palmSize >= 5 ? pinchGap / palmSize : Infinity,
         tip: { x: hand[8].x * width, y: hand[8].y * height },
+        tilt: Math.abs((hand[12].x - hand[0].x) * width) /
+          Math.max(1, Math.hypot(
+            (hand[12].x - hand[0].x) * width,
+            (hand[12].y - hand[0].y) * height
+          )),
       });
 
       let state = this.hands.get(key);
