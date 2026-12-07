@@ -29,3 +29,9 @@ Real-time online full-body multiplayer magic battle, 3D magic spells, and many g
 
 .... 
 Honestly, I just want to see if watching all that anime has finally taught me how to cast a spell lol ◝(ᵔᗜᵔ)◜ 
+
+
+
+## Project Update
+
+I changed some parts of my original idea as I worked on the project. My new goal was to let players use the live webcam to summon a spellbook with an open palm. I added a skill panel that shows different information for each page, and I kept the recorded video target challenge as a separate mode. Turning the pages with the other hand is a feature I’m still testing.
