@@ -35,27 +35,32 @@ export const extraSpells = [
 ];
 
 export function drawEditionCover(ctx, book, size, now) {
-  const cover = covers.get(book.spell.title);
-  const elapsed = now - book.openedAt;
-  if (!cover?.naturalWidth || elapsed < 0 || elapsed >= 700) {
-    return false;
+    const cover = covers.get(book.spell.title);
+    const elapsed = now - book.openedAt;
+    const closed = book.closed === true;
+  
+    if (!cover?.naturalWidth || (!closed && (elapsed < 0 || elapsed >= 700))) {
+      return false;
+    }
+  
+    const height = size * 0.98;
+    const width = height * cover.naturalWidth / cover.naturalHeight;
+    const x = Math.max(width / 2, Math.min(ctx.canvas.width - width / 2, book.x));
+    const bob = closed ? Math.sin(now / 500) * size * 0.025 : 0;
+    const y = Math.max(
+      height / 2,
+      Math.min(ctx.canvas.height - height / 2, book.y - size * 0.48 + bob)
+    );
+  
+    ctx.save();
+    ctx.globalAlpha = closed
+      ? (book.coverOpacity ?? 1)
+      : Math.min(1, elapsed / 100, (700 - elapsed) / 130);
+    ctx.shadowColor = "#0a0615";
+    ctx.shadowBlur = size * 0.1;
+    ctx.shadowOffsetY = size * 0.025;
+    ctx.drawImage(cover, x - width / 2, y - height / 2, width, height);
+    ctx.restore();
+  
+    return closed || elapsed < 570;
   }
-
-  const height = size * 0.98;
-  const width = height * cover.naturalWidth / cover.naturalHeight;
-  const x = Math.max(width / 2, Math.min(ctx.canvas.width - width / 2, book.x));
-  const y = Math.max(
-    height / 2,
-    Math.min(ctx.canvas.height - height / 2, book.y - size * 0.48)
-  );
-
-  ctx.save();
-  ctx.globalAlpha = Math.min(1, elapsed / 100, (700 - elapsed) / 130);
-  ctx.shadowColor = "#0a0615";
-  ctx.shadowBlur = size * 0.1;
-  ctx.shadowOffsetY = size * 0.025;
-  ctx.drawImage(cover, x - width / 2, y - height / 2, width, height);
-  ctx.restore();
-
-  return elapsed < 570;
-}

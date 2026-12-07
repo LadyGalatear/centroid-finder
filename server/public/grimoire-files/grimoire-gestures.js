@@ -1,3 +1,4 @@
+import { extraSpells } from "./grimoire-editions.js";
 const spells = [
   {
     title: "Astral Ember",
@@ -59,7 +60,11 @@ const spells = [
     sigil: "diamond",
     incantation: ["Silent shadow,", "bind what I mark."],
   },
+  ...extraSpells,
+
 ];
+
+
 
 const fingers = [
   [5, 6, 8],
@@ -153,8 +158,8 @@ export class GrimoireGestures {
       const key = uniqueLabel ? label : index;
       const x = ((hand[0].x + hand[5].x + hand[17].x) * width) / 3;
       const y = ((hand[0].y + hand[5].y + hand[17].y) * height) / 3;
-      const open = countExtendedFingers(hand, width, height) >= 3;
-
+      const extendedFingers = countExtendedFingers(hand, width, height);
+      const open = extendedFingers >= 3;
       const palmSize = Math.hypot(
         (hand[0].x - hand[9].x) * width,
         (hand[0].y - hand[9].y) * height
@@ -167,6 +172,7 @@ export class GrimoireGestures {
       visibleHands.set(key, {
         x,
         y,
+        extendedFingers,
         pinchRatio: palmSize >= 5 ? pinchGap / palmSize : Infinity,
         tip: { x: hand[8].x * width, y: hand[8].y * height },
         tilt:
@@ -206,13 +212,35 @@ export class GrimoireGestures {
     }
 
     // Keep the first hand as the holder until it closes or leaves view.
+    
+
     if (this.holderKey !== null) {
       const holder = this.hands.get(this.holderKey);
+      const position = visibleHands.get(this.holderKey);
 
-      if (now - holder.lastOpen > TRACKING_GRACE_MS) {
-        holder.book = null;
-        this.holderKey = null;
-        this.swipeHandKey = null;
+      if (position) {
+        holder.book.missingSince = null;
+        holder.book.coverOpacity = 1;
+        if (position.extendedFingers <= 1) {
+          holder.book.closed = true;
+        } else if (position.extendedFingers >= 3) {
+          holder.book.closed = false;
+        }
+      } else {
+        holder.book.missingSince ??= now;
+        const missingFor = now - holder.book.missingSince;
+
+        holder.book.closed = true;
+        holder.book.coverOpacity = Math.max(
+          0,
+          1 - Math.max(0, missingFor - 300) / 600
+        );
+
+        if (holder.book.coverOpacity === 0) {
+          holder.book = null;
+          this.holderKey = null;
+          this.swipeHandKey = null;
+        }
       }
     }
 
@@ -268,7 +296,7 @@ export class GrimoireGestures {
           ([key]) => key !== this.holderKey
         )
       : undefined;
-    if (!swipeHand) {
+      if (book.closed || !swipeHand) {
       this.swipeHandKey = null;
       book.swipeSamples = [];
       book.swipePosition = null;

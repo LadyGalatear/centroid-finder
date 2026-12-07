@@ -1,6 +1,7 @@
 import { GrimoireGestures } from "./grimoire-gestures.js";
 import { drawPalmGrimoire } from "./grimoire-book.js";
 import { showScreenSpell } from "./grimoire-screen.js";
+import { drawEditionCover } from "./grimoire-editions.js";
 import {
   FilesetResolver,
   HandLandmarker,
@@ -337,7 +338,13 @@ function drawHandFrame() {
   showBookSkills(books[0]);
 
   for (const book of books) {
-    drawPalmGrimoire(pen, book, bookSize, now);
+    if (!drawEditionCover(pen, book, bookSize, now)) {
+      if (book.closed) {
+        drawEditionCover(pen, book, bookSize, now);
+      } else if (!drawEditionCover(pen, book, bookSize, now)) {
+        drawPalmGrimoire(pen, book, bookSize, now);
+      }
+    }
     showScreenSpell(book, overlay);
 
     if (book.swipePosition) {
