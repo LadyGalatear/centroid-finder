@@ -467,3 +467,132 @@ body > br,
     transform: scaleX(1);
   }
 }
+
+/* Book themes */
+.grimoire-skill-panel[data-book] {
+  --accent: var(--book-accent, var(--skill-color, #d8c3ff));
+  --runes: radial-gradient(ellipse at top right, #ffffff19, transparent 65%);
+
+  border-color: var(--accent);
+  border-radius: var(--book-radius, 18px);
+  background:
+    var(--runes),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--accent) 24%, #100e20),
+      #090815 78%
+    );
+  box-shadow:
+    inset 0 0 22px color-mix(in srgb, var(--accent) 26%, transparent),
+    0 0 16px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.grimoire-skill-panel[data-book]::before,
+.grimoire-skill-panel[data-book]::after {
+  content: var(--book-mark, "✦");
+  color: var(--accent);
+  transform: none;
+}
+
+.grimoire-skill-panel[data-book] small {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.grimoire-skill-panel[data-book] small::after {
+  content: var(--book-mark, "✦");
+  background: #100e20;
+  color: var(--accent);
+  text-shadow: 0 0 8px var(--accent);
+}
+
+.grimoire-skill-panel[data-book] h2 {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.grimoire-skill-panel[data-book] progress {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: #100e20;
+}
+
+.grimoire-skill-panel[data-book] progress::-webkit-progress-bar {
+  background: #100e20;
+}
+
+.grimoire-skill-panel[data-book] progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--accent), #fff3dd);
+}
+
+.grimoire-skill-panel[data-book] progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--accent), #fff3dd);
+}
+
+.grimoire-skill-panel[data-book="astral-ember"] {
+  --book-accent: #ffab68;
+  --book-radius: 5px 26px;
+  --book-mark: "✷";
+  --runes: repeating-linear-gradient(135deg, #ffab6814 0 1px, transparent 1px 14px);
+}
+
+.grimoire-skill-panel[data-book="lunar-veil"] {
+  --book-accent: #d8c3ff;
+  --book-radius: 30px;
+  --book-mark: "☾";
+  --runes: radial-gradient(ellipse at top center, #b69dff40, transparent 65%);
+}
+
+.grimoire-skill-panel[data-book="verdant-crown"] {
+  --book-accent: #a6f0a1;
+  --book-radius: 30px 7px 30px 7px;
+  --book-mark: "❧";
+  --runes: radial-gradient(ellipse at bottom left, #6ad27f36, transparent 65%);
+}
+
+.grimoire-skill-panel[data-book="tempest-codex"] {
+  --book-accent: #9ee9ff;
+  --book-radius: 4px 20px 4px 12px;
+  --book-mark: "ϟ";
+  --runes: linear-gradient(112deg, transparent 38%, #9ee9ff26 39%, transparent 47%);
+}
+
+.grimoire-skill-panel[data-book="glacier-archive"] {
+  --book-accent: #bbf6ff;
+  --book-radius: 4px 4px 24px 24px;
+  --book-mark: "❄";
+  --runes: repeating-linear-gradient(65deg, #e2fcff17 0 1px, transparent 1px 18px);
+}
+
+.grimoire-skill-panel[data-book="obsidian-oath"] {
+  --book-accent: #ffa5dc;
+  --book-radius: 4px;
+  --book-mark: "◆";
+  --runes: linear-gradient(135deg, #db389a36, transparent 38%, #0009);
+}
+
+.grimoire-skill-panel[data-book="tidal-atlas"] {
+  --book-accent: #8ff6ed;
+  --book-radius: 22px 22px 42px 12px;
+  --book-mark: "≈";
+  --runes: radial-gradient(ellipse at bottom right, #27dacc40, transparent 62%);
+}
+
+.grimoire-skill-panel[data-book="dune-testament"] {
+  --book-accent: #ffe3a3;
+  --book-radius: 30px 30px 5px 5px;
+  --book-mark: "☀";
+  --runes: radial-gradient(circle at top right, #ffd17b44, transparent 50%);
+}
+
+.grimoire-skill-panel[data-book="aurora-scripture"] {
+  --book-accent: #c4b5ff;
+  --book-radius: 20px 6px 30px 14px;
+  --book-mark: "✧";
+  --runes: linear-gradient(115deg, #8d58ff32, transparent 45%, #5bf2c630);
+}
+
+.grimoire-skill-panel[data-book="ironbound-grimoire"] {
+  --book-accent: #cbd8ea;
+  --book-radius: 8px;
+  --book-mark: "⬡";
+  --runes: repeating-linear-gradient(0deg, #d3e2ef11 0 1px, transparent 1px 10px);
+}

@@ -104,6 +104,7 @@ function showBookSkills(book) {
 
   skillPanel.replaceChildren(caption, heading, description);
   skillPanel.style.setProperty("--skill-color", spell.color ?? "#ba9cff");
+  skillPanel.dataset.book = spell.title.toLowerCase().replaceAll(" ", "-");
 
   for (const [name, value] of stats) {
     const row = document.createElement("label");
